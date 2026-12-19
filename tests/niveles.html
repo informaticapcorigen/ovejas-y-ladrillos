@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Niveles de bots</title>
+<pre id="out">ejecutando…</pre>
+<script type="module">
+/* Enfrenta bots de distinto nivel (1 Difícil + 1 Normal + 2 Fáciles) y mide quién gana y a cuántos puntos queda cada uno. */
+import * as R from '../game-rules.js';
+import * as B from '../bot.js';
+const out = document.getElementById('out');
+const cfg = [{ id: 'dificil', nivel: 3 }, { id: 'normal', nivel: 2 }, { id: 'facilA', nivel: 1 }, { id: 'facilB', nivel: 1 }];
+const gana = { 3: 0, 2: 0, 1: 0 }, pts = { 3: 0, 2: 0, 1: 0 }, n = { 3: 0, 2: 0, 1: 0 };
+let terminadas = 0, turnos = 0, errores = 0, PARTIDAS = 120;
+try {
+  for (let g = 0; g < PARTIDAS; g++) {
+    let s = R.crearJuego(cfg.map((c, i) => ({ id: c.id, nombre: c.id, color: R.COLORES[i].id, bot: true, nivel: c.nivel })));
+    let pasos = 0;
+    while (s.fase !== 'fin' && pasos < 30000) {
+      pasos++;
+      const seat = B.quienActua(s);
+      const a = B.decidir(s, seat);
+      try { s = R.aplicar(s, a, seat); } catch (e) { if (!(e instanceof R.ReglaError)) throw e; errores++; s = R.aplicar(s, B.emergencia(s, seat), seat); }
+    }
+    if (s.fase === 'fin') { terminadas++; turnos += s.turnoN; gana[s.jugadores[s.ganador].nivel]++; }
+    s.jugadores.forEach((p, i) => { pts[p.nivel] += R.puntos(s, i, true); n[p.nivel]++; });
+  }
+  out.textContent = 'OK ' + JSON.stringify({
+    partidas: PARTIDAS, terminadas, turnosMedio: Math.round(turnos / terminadas), erroresIA: errores,
+    victoriasPorNivel: { Dificil: gana[3], Normal: gana[2], 'Facil (2 bots)': gana[1] },
+    puntosMediosAlTerminar: { Dificil: +(pts[3] / n[3]).toFixed(2), Normal: +(pts[2] / n[2]).toFixed(2), Facil: +(pts[1] / n[1]).toFixed(2) },
+  }, null, 1);
+} catch (e) { out.textContent = 'FALLO: ' + e.message + '\n' + e.stack; }
+document.title = out.textContent.slice(0, 5);
+</script>

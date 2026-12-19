@@ -1,0 +1,430 @@
+{
+  "inicio": {
+    "voz": "pregonero",
+    "texto": "¡Oíd, oíd, vecinos! ¡Se abre el valle! ¡Que empiece el reparto de tierras!"
+  },
+  "inicio_2": {
+    "voz": "pregonero",
+    "texto": "¡Bienvenidos al valle! Aquí hay ovejas, ladrillos... y mucho morro. ¡A jugar!"
+  },
+  "inicio_3": {
+    "voz": "pregonero",
+    "texto": "¡Atención, atención! Tierra nueva, vecinos nuevos y un bandido suelto. ¿Qué puede salir mal?"
+  },
+  "numeros": {
+    "voz": "pregonero",
+    "texto": "¡Se destapan los números! Ahora veremos quién ha elegido bien."
+  },
+  "numeros_2": {
+    "voz": "pregonero",
+    "texto": "¡Fuera trapos! Aquí están los números del valle."
+  },
+  "tu_turno": {
+    "voz": "pregonero",
+    "texto": "Te toca."
+  },
+  "tu_turno_2": {
+    "voz": "pregonero",
+    "texto": "Tu turno, vecino."
+  },
+  "tu_turno_3": {
+    "voz": "pregonero",
+    "texto": "¡Venga, que es tu turno!"
+  },
+  "tu_turno_4": {
+    "voz": "pregonero",
+    "texto": "Te toca a ti. Los dados esperan."
+  },
+  "num_2": {
+    "voz": "pregonero",
+    "texto": "¡Sale un dos! Eso no sale nunca... y ha salido."
+  },
+  "num_3": {
+    "voz": "pregonero",
+    "texto": "Sale un tres."
+  },
+  "num_4": {
+    "voz": "pregonero",
+    "texto": "Sale un cuatro."
+  },
+  "num_5": {
+    "voz": "pregonero",
+    "texto": "Sale un cinco."
+  },
+  "num_6": {
+    "voz": "pregonero",
+    "texto": "¡Sale un seis!"
+  },
+  "num_7": {
+    "voz": "pregonero",
+    "texto": "¡Siete!"
+  },
+  "num_8": {
+    "voz": "pregonero",
+    "texto": "¡Sale un ocho!"
+  },
+  "num_9": {
+    "voz": "pregonero",
+    "texto": "Sale un nueve."
+  },
+  "num_10": {
+    "voz": "pregonero",
+    "texto": "Sale un diez."
+  },
+  "num_11": {
+    "voz": "pregonero",
+    "texto": "Sale un once."
+  },
+  "num_12": {
+    "voz": "pregonero",
+    "texto": "¡Un doce! ¡Milagro en el valle!"
+  },
+  "carta": {
+    "voz": "pregonero",
+    "texto": "Carta de progreso comprada. A ver qué sorpresa trae."
+  },
+  "carta_2": {
+    "voz": "pregonero",
+    "texto": "Otra carta de progreso al bolsillo."
+  },
+  "alguacil": {
+    "voz": "pregonero",
+    "texto": "¡Llega el alguacil! ¡Bandido, a otra parte!"
+  },
+  "alguacil_2": {
+    "voz": "pregonero",
+    "texto": "¡Paso al alguacil, que viene con prisa!"
+  },
+  "alguacil_3": {
+    "voz": "pregonero",
+    "texto": "El alguacil se pone en marcha."
+  },
+  "camineros": {
+    "voz": "pregonero",
+    "texto": "¡Los peones camineros! Dos carreteras gratis."
+  },
+  "camineros_2": {
+    "voz": "pregonero",
+    "texto": "¡Cuadrilla de camineros! Dos tramos de regalo."
+  },
+  "cosecha": {
+    "voz": "pregonero",
+    "texto": "¡Buena cosecha! Dos cartas del granero."
+  },
+  "cosecha_2": {
+    "voz": "pregonero",
+    "texto": "¡Qué año más bueno! Dos cartas de regalo."
+  },
+  "acaparador": {
+    "voz": "pregonero",
+    "texto": "¡Acaparador! Venga, todo el mundo a soltar."
+  },
+  "acaparador_2": {
+    "voz": "pregonero",
+    "texto": "¡Acaparador! Ese se lo queda todo."
+  },
+  "camino_largo": {
+    "voz": "pregonero",
+    "texto": "¡Camino más largo! Dos puntos para quien más ha andado."
+  },
+  "camino_largo_2": {
+    "voz": "pregonero",
+    "texto": "¡El camino más largo cambia de dueño!"
+  },
+  "mayor_guardia": {
+    "voz": "pregonero",
+    "texto": "¡Mayor guardia! Dos puntos por tener tantos alguaciles."
+  },
+  "mayor_guardia_2": {
+    "voz": "pregonero",
+    "texto": "¡La guardia más grande del valle!"
+  },
+  "victoria": {
+    "voz": "pregonero",
+    "texto": "¡Se acabó! ¡Tenemos ganador en el valle!"
+  },
+  "victoria_2": {
+    "voz": "pregonero",
+    "texto": "¡Victoria! ¡Que repiquen las campanas!"
+  },
+  "victoria_3": {
+    "voz": "pregonero",
+    "texto": "¡Fin de la partida! El valle ya tiene dueño."
+  },
+  "ev_bonanza_madera": {
+    "voz": "pregonero",
+    "texto": "¡Oíd, oíd! Leñadores incansables: el bosque da madera de más durante tres turnos."
+  },
+  "ev_bonanza_arcilla": {
+    "voz": "pregonero",
+    "texto": "¡Oíd, oíd! Hornos encendidos: arcilla de más durante tres turnos."
+  },
+  "ev_bonanza_lana": {
+    "voz": "pregonero",
+    "texto": "¡Oíd, oíd! Las ovejas vienen lanudas: lana de más durante tres turnos."
+  },
+  "ev_bonanza_trigo": {
+    "voz": "pregonero",
+    "texto": "¡Oíd, oíd! Cosecha generosa: trigo de más durante tres turnos."
+  },
+  "ev_bonanza_mineral": {
+    "voz": "pregonero",
+    "texto": "¡Oíd, oíd! ¡Filón rico en la mina! Mineral de más durante tres turnos."
+  },
+  "ev_plaga_madera": {
+    "voz": "pregonero",
+    "texto": "¡Malas noticias! Incendio en el bosque: tres turnos sin madera."
+  },
+  "ev_plaga_arcilla": {
+    "voz": "pregonero",
+    "texto": "¡Malas noticias! Los cerros se inundan: tres turnos sin arcilla."
+  },
+  "ev_plaga_lana": {
+    "voz": "pregonero",
+    "texto": "¡Malas noticias! Las ovejas se han puesto malas: tres turnos sin lana."
+  },
+  "ev_plaga_trigo": {
+    "voz": "pregonero",
+    "texto": "¡Malas noticias! Plaga de langosta: tres turnos sin trigo."
+  },
+  "ev_plaga_mineral": {
+    "voz": "pregonero",
+    "texto": "¡Malas noticias! Derrumbe en la mina: tres turnos sin mineral."
+  },
+  "ev_feria": {
+    "voz": "pregonero",
+    "texto": "¡Feria en el valle! La banca cambia a tres por uno."
+  },
+  "ev_impuestos": {
+    "voz": "pregonero",
+    "texto": "¡Llegan los impuestos del señor! La banca cobra una carta más."
+  },
+  "ev_diezmo": {
+    "voz": "pregonero",
+    "texto": "¡El diezmo del rey! Quien tenga más de seis cartas, que entregue una."
+  },
+  "ev_caridad": {
+    "voz": "pregonero",
+    "texto": "¡Caridad del abad! El que va más atrás recibe una carta."
+  },
+  "ev_fiesta": {
+    "voz": "pregonero",
+    "texto": "¡Fiesta en las ciudades! Cada ciudad recibe una carta."
+  },
+  "ev_mercader": {
+    "voz": "pregonero",
+    "texto": "¡Mercader ambulante! Quien tiene el turno se lleva una carta."
+  },
+  "ev_peregrinos": {
+    "voz": "pregonero",
+    "texto": "¡Peregrinos en el valle! Los que menos tienen reciben una carta."
+  },
+  "ev_noche": {
+    "voz": "pregonero",
+    "texto": "Noche oscura en el valle: durante tres turnos, nadie puede robar."
+  },
+  "ev_calma": {
+    "voz": "pregonero",
+    "texto": "Día tranquilo en el valle. Aprovechad, que esto no dura."
+  },
+  "siete": {
+    "voz": "bandido",
+    "texto": "¡Jejeje! Un siete... ¿me echabais de menos?"
+  },
+  "siete_2": {
+    "voz": "bandido",
+    "texto": "¡Siete! Hora de pasar por caja, vecinos."
+  },
+  "siete_3": {
+    "voz": "bandido",
+    "texto": "¡Ay, el siete, mi número favorito!"
+  },
+  "siete_4": {
+    "voz": "bandido",
+    "texto": "¡Siete! Esconded las ovejas, que vengo yo."
+  },
+  "bandido": {
+    "voz": "bandido",
+    "texto": "Aquí me quedo. ¡Qué bien se vive a costa de los demás!"
+  },
+  "bandido_2": {
+    "voz": "bandido",
+    "texto": "Me encanta este sitio... y más lo que hay en vuestros bolsillos."
+  },
+  "bandido_3": {
+    "voz": "bandido",
+    "texto": "Mmm, buenas vistas. Aquí ya no produce nadie."
+  },
+  "bandido_4": {
+    "voz": "bandido",
+    "texto": "¿Que me vaya? ¡Pues me mudo aquí al lado!"
+  },
+  "robo": {
+    "voz": "bandido",
+    "texto": "Gracias por la cartita. ¡Jejeje!"
+  },
+  "robo_2": {
+    "voz": "bandido",
+    "texto": "¡Qué ligera llevabas la bolsa!"
+  },
+  "robo_3": {
+    "voz": "bandido",
+    "texto": "¿Eso era tuyo? ¡Era!"
+  },
+  "robo_4": {
+    "voz": "bandido",
+    "texto": "Una oveja más para mi rebaño. ¡Jejeje!"
+  },
+  "robo_5": {
+    "voz": "bandido",
+    "texto": "No llores, que es solo una carta."
+  },
+  "ev_bandidos": {
+    "voz": "bandido",
+    "texto": "¡Bandidos en el camino! El que más tiene, suelta una cartita. ¡Jejeje!"
+  },
+  "rojo_poblado": {
+    "voz": "rojo",
+    "texto": "¡Ozú, qué casita más apañá!"
+  },
+  "rojo_poblado_2": {
+    "voz": "rojo",
+    "texto": "¡Poblado nuevo, illo!"
+  },
+  "rojo_ciudad": {
+    "voz": "rojo",
+    "texto": "¡Una ciudad, miarma! ¡Eso es poderío!"
+  },
+  "rojo_ciudad_2": {
+    "voz": "rojo",
+    "texto": "¡Ahí queda eso: una ciudad como una catedral!"
+  },
+  "rojo_carretera": {
+    "voz": "rojo",
+    "texto": "¡Carreterita pa llegar más lejos!"
+  },
+  "rojo_carretera_2": {
+    "voz": "rojo",
+    "texto": "Otro tramito, que no se diga."
+  },
+  "rojo_robado": {
+    "voz": "rojo",
+    "texto": "¡Illo, deja eso, que es mío!"
+  },
+  "rojo_robado_2": {
+    "voz": "rojo",
+    "texto": "¡Qué malaje tiene el bandido!"
+  },
+  "rojo_gana": {
+    "voz": "rojo",
+    "texto": "¡Toma ya! ¡Esto lo celebramos con unas tapitas!"
+  },
+  "azul_poblado": {
+    "voz": "azul",
+    "texto": "¡Ay, qué casita más mona me he hecho!"
+  },
+  "azul_poblado_2": {
+    "voz": "azul",
+    "texto": "¡Un poblado nuevo! Ya tengo dónde poner la mecedora."
+  },
+  "azul_ciudad": {
+    "voz": "azul",
+    "texto": "¡Una ciudad! En mis tiempos esto era todo campo."
+  },
+  "azul_ciudad_2": {
+    "voz": "azul",
+    "texto": "¡Ciudad! Que se entere todo el valle."
+  },
+  "azul_carretera": {
+    "voz": "azul",
+    "texto": "Una carretera, para ir a misa más rápido."
+  },
+  "azul_carretera_2": {
+    "voz": "azul",
+    "texto": "Otro caminito, despacito y con buena letra."
+  },
+  "azul_robado": {
+    "voz": "azul",
+    "texto": "¡Sinvergüenza! ¡Devuélveme eso ahora mismo!"
+  },
+  "azul_robado_2": {
+    "voz": "azul",
+    "texto": "¡A una abuela no se le roba, granuja!"
+  },
+  "azul_gana": {
+    "voz": "azul",
+    "texto": "¡He ganado! ¡Y sin gafas!"
+  },
+  "naranja_poblado": {
+    "voz": "naranja",
+    "texto": "Poblado. Y no me miréis así."
+  },
+  "naranja_poblado_2": {
+    "voz": "naranja",
+    "texto": "Hala, otro poblado. Que trabajen los demás."
+  },
+  "naranja_ciudad": {
+    "voz": "naranja",
+    "texto": "Ciudad. A ver ahora quién se ríe."
+  },
+  "naranja_ciudad_2": {
+    "voz": "naranja",
+    "texto": "Una ciudad. Ya era hora, hombre."
+  },
+  "naranja_carretera": {
+    "voz": "naranja",
+    "texto": "Carretera. Cara, pero carretera."
+  },
+  "naranja_carretera_2": {
+    "voz": "naranja",
+    "texto": "Más camino. Para no veros de cerca."
+  },
+  "naranja_robado": {
+    "voz": "naranja",
+    "texto": "¡Pero bueno! ¿Otra vez a mí?"
+  },
+  "naranja_robado_2": {
+    "voz": "naranja",
+    "texto": "¡Rediez! ¡Mis cartas!"
+  },
+  "naranja_gana": {
+    "voz": "naranja",
+    "texto": "He ganado. Y ahora, todos a casita."
+  },
+  "blanco_poblado": {
+    "voz": "blanco",
+    "texto": "¡Ay, mi casita! ¡Qué arte!"
+  },
+  "blanco_poblado_2": {
+    "voz": "blanco",
+    "texto": "¡Poblado nuevo, que me lo merezco!"
+  },
+  "blanco_ciudad": {
+    "voz": "blanco",
+    "texto": "¡Ciudad, ciudad! ¡Y con fuente en la plaza!"
+  },
+  "blanco_ciudad_2": {
+    "voz": "blanco",
+    "texto": "¡Mira qué ciudad me he hecho, chiquillo!"
+  },
+  "blanco_carretera": {
+    "voz": "blanco",
+    "texto": "¡Carretera pa mí, que tengo prisa!"
+  },
+  "blanco_carretera_2": {
+    "voz": "blanco",
+    "texto": "Un tramito más, que esto va pa largo."
+  },
+  "blanco_robado": {
+    "voz": "blanco",
+    "texto": "¡Niño, suelta eso, que te conozco!"
+  },
+  "blanco_robado_2": {
+    "voz": "blanco",
+    "texto": "¡Ay, mi carta! ¡Qué poca vergüenza!"
+  },
+  "blanco_gana": {
+    "voz": "blanco",
+    "texto": "¡He ganado! ¡Esto se celebra con una feria!"
+  }
+}

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2b1d12">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Ovejas y Ladrillos</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="assets/icono-192.png">
+  <link rel="apple-touch-icon" href="assets/icono-180.png">
+  <meta name="apple-mobile-web-app-title" content="Ovejas">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+    <div id="pasa" class="pasa" hidden><div class="pasa-caja"><div class="gr" id="pasa-ico">🔄</div><h2 id="pasa-tit"></h2><p>Que nadie mire la pantalla hasta que lo tenga en las manos.</p><button class="btn grande primario" id="pasa-ok"></button></div></div>
+
+    <!-- ============ INICIO ============ -->
+    <section id="pantalla-inicio" class="pantalla" hidden>
+      <div class="inicio-caja">
+        <img class="portada" src="assets/portada.jpg" alt="">
+        <h1 class="titulo">Ovejas<br><span>y Ladrillos</span></h1>
+        <p class="sub" id="inicio-sub">Construye, comercia y pide ovejas a tus amigos</p>
+        <div id="aviso-modo" class="aviso-modo" hidden></div>
+
+        <label class="campo">Tu nombre
+          <input id="in-nombre" type="text" maxlength="14" autocomplete="nickname" placeholder="Ej. Marta">
+        </label>
+        <div class="campo">Tu color
+          <div id="colores" class="colores"></div>
+        </div>
+
+        <div id="bloque-crear">
+          <div class="campo" id="bloque-puntos">Puntos para ganar
+            <div class="chips puntos-chips"></div>
+            <small style="font-weight:400;opacity:.8">10 es la partida clásica; 15 es una partida larga.</small>
+          </div>
+          <div class="campo" id="bloque-eventos">Eventos del valle (opcional)
+            <div class="chips eventos-chips"></div>
+            <small style="font-weight:400;opacity:.8">Cada 3 turnos sale un evento sorpresa (cosechas, plagas, bandidos…).</small>
+          </div>
+          <div class="campo" id="bloque-nivel">Dificultad de los bots
+            <div class="chips nivel-chips"></div>
+            <small class="nivel-desc" style="font-weight:400;opacity:.8"></small>
+          </div>
+          <div class="fila-btn">
+            <button class="btn grande primario" id="btn-solo2">🤖 Jugar solo contra 2 bots</button>
+            <button class="btn grande primario" id="btn-solo3">🤖 Jugar solo contra 3 bots</button>
+          </div>
+          <div class="separador"><span>dos personas en este dispositivo</span></div>
+          <label class="campo">Nombre del 2.º jugador
+            <input id="in-nombre2" type="text" maxlength="14" autocomplete="off" placeholder="Ej. Pablo">
+          </label>
+          <div class="fila-btn">
+            <button class="btn grande" id="btn-local3">👥 2 personas + 1 bot</button>
+            <button class="btn grande" id="btn-local4">👥 2 personas + 2 bots</button>
+          </div>
+          <small style="display:block;opacity:.8;margin-bottom:6px">Os pasáis el móvil o la tablet en cada turno: una pantalla de relevo oculta vuestras cartas.</small>
+          <div class="separador"><span>o juega con amigos</span></div>
+          <div class="fila-btn">
+            <button class="btn grande" id="btn-crear3">Crear sala · 3 jugadores</button>
+            <button class="btn grande" id="btn-crear4">Crear sala · 4 jugadores</button>
+          </div>
+          <div class="separador"><span>o únete a una sala</span></div>
+        </div>
+        <div class="fila-union">
+          <input id="in-codigo" type="text" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="CÓDIGO" aria-label="Código de sala">
+          <button class="btn primario" id="btn-unir">Entrar</button>
+        </div>
+        <p class="nota-voz">💬 Recuerda conectar por WhatsApp o Discord de voz para negociar los intercambios.</p>
+        <button class="btn" id="btn-ayuda-inicio" style="width:100%">❓ ¿Cómo se juega? (guía para principiantes)</button>
+        <button class="btn" id="btn-vel-inicio" style="width:100%;margin-top:8px">⏱️ Velocidad del juego: Normal</button>
+        <button class="btn" id="btn-musica-inicio" style="width:100%;margin-top:8px" hidden>🎵 Música: activada</button>
+      </div>
+    </section>
+
+    <!-- ============ LOBBY ============ -->
+    <section id="pantalla-lobby" class="pantalla" hidden>
+      <div class="inicio-caja">
+        <h2 class="lobby-titulo">Sala de espera</h2>
+        <div class="codigo-sala" id="lobby-codigo">----</div>
+        <div class="fila-btn">
+          <button class="btn primario" id="btn-copiar">📋 Copiar enlace de invitación</button>
+          <a class="btn" id="btn-whatsapp" target="_blank" rel="noopener">💬 Enviar por WhatsApp</a>
+        </div>
+        <div id="lobby-jugadores" class="lobby-jugadores"></div>
+        <div class="campo" id="lobby-eventos">Eventos del valle
+          <div class="chips eventos-chips"></div>
+        </div>
+        <div class="campo" id="lobby-puntos">Puntos para ganar
+          <div class="chips puntos-chips"></div>
+        </div>
+        <div class="campo" id="lobby-nivel" hidden>Dificultad de los bots que añadas
+          <div class="chips nivel-chips"></div>
+        </div>
+        <div class="campo" id="lobby-colores-wrap">Cambiar mi color
+          <div id="lobby-colores" class="colores"></div>
+        </div>
+        <p class="nota-voz">💬 Recuerda conectar por WhatsApp o Discord de voz para negociar los intercambios.</p>
+        <div class="fila-btn">
+          <button class="btn grande primario" id="btn-empezar">Empezar partida</button>
+          <button class="btn" id="btn-bot" hidden>🤖 Añadir bot</button>
+          <button class="btn" id="btn-salir-lobby">Salir de la sala</button>
+        </div>
+        <p id="lobby-estado" class="sub"></p>
+      </div>
+    </section>
+
+    <!-- ============ JUEGO ============ -->
+    <section id="pantalla-juego" class="pantalla" hidden>
+      <div id="zona-tablero">
+        <svg id="tablero" xmlns="http://www.w3.org/2000/svg" aria-label="Tablero"></svg>
+        <div class="zoom">
+          <button id="z-menu" aria-label="Menú">☰</button>
+          <button id="z-ayuda" aria-label="Ayuda">?</button>
+          <button id="z-mas" aria-label="Acercar">+</button>
+          <button id="z-menos" aria-label="Alejar">−</button>
+          <button id="z-reset" aria-label="Centrar">⌖</button>
+        </div>
+        <div id="aviso-local" class="aviso-local" hidden></div>
+      </div>
+
+      <div id="barra">
+        <div class="barra-fila1">
+          <div id="turno-info" class="turno-info"></div>
+          <button id="btn-dados" class="dados" aria-label="Dados"></button>
+          <button id="btn-log" class="log-btn" aria-label="Registro de acciones"><span class="log-ico">📜</span><span id="log-ultimo"></span></button>
+        </div>
+        <button id="evento-banner" class="evento-banner" hidden aria-label="Evento del valle"></button>
+        <div id="jugadores" class="jugadores"></div>
+      </div>
+
+      <div id="panel">
+        <div id="instruccion" class="instruccion"></div>
+        <div id="mano" class="mano"></div>
+        <div id="dev-resumen" class="dev-resumen"></div>
+        <div id="acciones" class="acciones"></div>
+        <div id="log-pc" class="log-pc" aria-label="Historial"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-fondo" hidden><div id="modal" role="dialog" aria-modal="true"></div></div>
+  <div id="toast" role="status"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

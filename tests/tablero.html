@@ -1,0 +1,23 @@
+﻿<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vista previa del tablero</title>
+<style>body{margin:0;background:#1f5a86}svg{width:100vw;height:100vw;max-height:100vh;display:block}</style>
+<svg id="t"></svg>
+<script type="module">
+/* Dibuja una partida ya empezada con las ilustraciones de /assets/ (sin Firebase). */
+import * as R from '../game-rules.js';
+import { crearTableroVista, precargarAssets } from '../board-renderer.js';
+let s = R.crearJuego([{id:'a',nombre:'A',color:'rojo'},{id:'b',nombre:'B',color:'azul'},{id:'c',nombre:'C',color:'naranja'}]);
+for (let i = 0; i < 6; i++) {            // colocaciÃ³n inicial automÃ¡tica
+  for (const paso of ['poblado', 'carretera']) {
+    const l = R.lugaresValidos(s, s.turno, paso);
+    s = R.aplicar(s, { t: 'construir', tipo: paso, id: l[(i * 7) % l.length] }, s.turno);
+  }
+}
+for (const k in s.edif) if (k % 2 === 0) s.edif[k].c = 1;   // algunas ciudades para ver su ilustración
+const v = crearTableroVista(document.getElementById('t'), {});
+v.render(s, {});
+precargarAssets(() => v.repintar());
+</script>
+

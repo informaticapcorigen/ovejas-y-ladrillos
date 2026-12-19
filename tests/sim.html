@@ -1,0 +1,106 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Simulación de reglas</title>
+<pre id="out">ejecutando…</pre>
+<script type="module">
+/* Juega partidas completas con un bot aleatorio y comprueba invariantes:
+   - conservación de cartas (banco + manos = 19 por recurso)
+   - ningún error inesperado, límites de piezas, partidas que terminan */
+import * as R from '../game-rules.js';
+const out = document.getElementById('out');
+const lines = [];
+const log = (m) => lines.push(m);
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+
+function invariantes(s) {
+  for (const r of R.RECURSOS) {
+    const t = s.banco[r] + s.mano.reduce((a, m) => a + m[r], 0);
+    if (t !== 19) throw new Error('Conservación rota en ' + r + ': ' + t);
+  }
+  for (let i = 0; i < s.n; i++) {
+    const c = R.contar(s, i);
+    if (c.carreteras > 15 || c.poblados > 5 || c.ciudades > 4) throw new Error('Límite de piezas superado');
+  }
+  const cartas = s.mazo.length + s.dev.reduce((a, d) => a + d.c.length + d.n.length + d.j, 0);
+  if (cartas > 25) throw new Error('Mazo inconsistente: ' + cartas); // las cartas jugadas (no caballero) salen del juego
+  for (const v in s.edif) for (const w of R.getGeo().verts[v].adj) if (s.edif[w]) throw new Error('Regla de distancia violada');
+}
+
+function elegir(s) {
+  const t = s.turno;
+  const geo = R.getGeo();
+  switch (s.fase) {
+    case 'setup': return { t: 'construir', tipo: s.setup.paso, id: rnd(R.lugaresValidos(s, t, s.setup.paso)) };
+    case 'pre': {
+      if (Math.random() < .2) { const c = s.dev[t].c.includes('caballero'); if (c) return { t: 'jugarDesarrollo', carta: 'caballero' }; }
+      return { t: 'tirar' };
+    }
+    case 'descarte': {
+      const seat = +Object.keys(s.descarte)[0];
+      const need = s.descarte[seat]; const cartas = Object.fromEntries(R.RECURSOS.map((r) => [r, 0]));
+      let k = need; const m = { ...s.mano[seat] };
+      while (k > 0) { const r = rnd(R.RECURSOS.filter((x) => m[x] > 0)); m[r]--; cartas[r]++; k--; }
+      return { t: 'descartar', cartas, _seat: seat };
+    }
+    case 'ladron': return { t: 'moverLadron', hex: rnd([...Array(19).keys()].filter((i) => i !== s.ladron)) };
+    case 'robar': return { t: 'robar', victima: rnd(s.victimas) };
+    case 'carreteras': return { t: 'construir', tipo: 'carretera', id: rnd(R.lugaresValidos(s, t, 'carretera')) };
+    case 'principal': {
+      const op = [];
+      for (const tipo of ['ciudad', 'poblado', 'carretera']) {
+        if (R.puedePagar(s.mano[t], R.COSTES[tipo])) { const l = R.lugaresValidos(s, t, tipo); if (l.length) op.push({ t: 'construir', tipo, id: rnd(l) }); }
+      }
+      if (R.puedePagar(s.mano[t], R.COSTES.desarrollo) && s.mazo.length) op.push({ t: 'comprarDesarrollo' });
+      for (const c of ['caballero', 'carreteras', 'monopolio']) if (s.dev[t].c.includes(c)) op.push({ t: 'jugarDesarrollo', carta: c, rec: rnd(R.RECURSOS) });
+      if (s.dev[t].c.includes('abundancia')) op.push({ t: 'jugarDesarrollo', carta: 'abundancia', recs: [rnd(R.RECURSOS), rnd(R.RECURSOS)] });
+      const da = rnd(R.RECURSOS); if (s.mano[t][da] >= R.tasaBanca(s, t, da)) op.push({ t: 'banca', da, recibe: rnd(R.RECURSOS.filter((r) => r !== da)) });
+      const otro = rnd([...Array(s.n).keys()].filter((i) => i !== t));
+      const r = rnd(R.RECURSOS); if (s.mano[t][r] > 0) op.push({ t: 'enviar', a: otro, cartas: { [r]: 1 } });
+      const r2 = rnd(R.RECURSOS); if (s.mano[otro][r2] > 0) op.push({ t: 'enviar', a: t, cartas: { [r2]: 1 }, _seat: otro });
+      if (!op.length || Math.random() < .25) return { t: 'terminarTurno' };
+      // construir con prioridad
+      const b = op.filter((o) => o.t === 'construir'); if (b.length && Math.random() < .85) return rnd(b);
+      return rnd(op);
+    }
+  }
+}
+
+let stats = { partidas: 0, terminadas: 0, acciones: 0, turnos: [], ganadores: {}, errores: {}, rutas: 0, ejercitos: 0, siete: 0 };
+try {
+  for (let g = 0; g < 60; g++) {
+    const n = 3 + (g % 2);
+    let s = R.crearJuego(Array.from({ length: n }, (_, i) => ({ id: 'p' + i, nombre: 'J' + i, color: R.COLORES[i].id })));
+    // tablero sano
+    if (s.tablero.hexes.filter((h) => h.t === 'desierto').length !== 1) throw new Error('desiertos');
+    const cuenta = (t) => s.tablero.hexes.filter((h) => h.t === t).length;
+    if (cuenta('madera') !== 4 || cuenta('lana') !== 4 || cuenta('trigo') !== 4 || cuenta('arcilla') !== 3 || cuenta('mineral') !== 3) throw new Error('terrenos');
+    if (s.tablero.puertos.length !== 9) throw new Error('puertos');
+    if (s.tablero.hexes.reduce((a, h) => a + (h.n ? 1 : 0), 0) !== 18) throw new Error('fichas');
+    if (R.getGeo().verts.length !== 54 || R.getGeo().edges.length !== 72) throw new Error('geometría ' + R.getGeo().verts.length + '/' + R.getGeo().edges.length);
+    let pasos = 0;
+    while (s.fase !== 'fin' && pasos < 6000) {
+      pasos++;
+      const a = elegir(s);
+      const seat = a._seat !== undefined ? a._seat : s.turno;
+      delete a._seat;
+      try {
+        s = R.aplicar(s, a, seat);
+        stats.acciones++;
+        if (s.dados && s.dados[0] + s.dados[1] === 7 && a.t === 'tirar') stats.siete++;
+      } catch (e) {
+        if (!(e instanceof R.ReglaError)) throw e;
+        stats.errores[e.message] = (stats.errores[e.message] || 0) + 1;
+        if (a.t === 'terminarTurno' || pasos > 5900) throw new Error('Bloqueo: ' + e.message + ' fase=' + s.fase);
+      }
+      invariantes(s);
+    }
+    stats.partidas++;
+    if (s.fase === 'fin') { stats.terminadas++; stats.turnos.push(s.turnoN); stats.ganadores[s.ganador] = (stats.ganadores[s.ganador] || 0) + 1; }
+    if (s.rutaMax !== null) stats.rutas++;
+    if (s.ejercito !== null) stats.ejercitos++;
+  }
+  log('OK ' + JSON.stringify({ ...stats, turnosMedio: Math.round(stats.turnos.reduce((a, b) => a + b, 0) / (stats.turnos.length || 1)), turnos: undefined }, null, 1));
+} catch (e) { log('FALLO: ' + e.message + '\n' + e.stack); }
+out.textContent = lines.join('\n');
+document.title = lines[0].slice(0, 4);
+</script>

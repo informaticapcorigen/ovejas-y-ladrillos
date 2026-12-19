@@ -1,0 +1,3 @@
+Coloca aquí los audios de voz (mp3) con el nombre de cada frase de ../../voces.json, por ejemplo poblado.mp3, robo.mp3...
+Narrador: la mayoría. Ladrón: siete, ladron, ladron_2, robo, robo_2, robo_3.
+Si falta alguno, el juego lee esa frase con la voz del dispositivo.

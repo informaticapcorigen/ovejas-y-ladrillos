@@ -1,0 +1,125 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Eventos del valle: pruebas</title>
+<pre id="out">ejecutando…</pre>
+<script type="module">
+/* 1) Pruebas dirigidas de cada tipo de evento. 2) Partidas completas de bots con eventos activados:
+      se conservan las cartas, terminan, y salen todos los tipos de evento. */
+import * as R from '../game-rules.js';
+import * as B from '../bot.js';
+const out = document.getElementById('out');
+const fallos = [];
+const ok = (c, m) => { if (!c) fallos.push(m); };
+
+function partida(eventos = true, puntos = 10, n = 3) {
+  return R.crearJuego(Array.from({ length: n }, (_, i) => ({ id: 'b' + i, nombre: 'B' + i, color: R.COLORES[i].id, bot: true })), Math.random, { puntos, eventos });
+}
+function hastaTurnoNormal(s) { // juega la colocación inicial con el bot
+  while (s.fase === 'setup') { const seat = B.quienActua(s); s = R.aplicar(s, B.decidir(s, seat), seat); }
+  return s;
+}
+const totalRec = (s, r) => s.banco[r] + s.mano.reduce((a, m) => a + m[r], 0);
+const clon = (x) => JSON.parse(JSON.stringify(x));
+// rng que fuerza unos dados concretos
+const rngDados = (a, b) => { const v = [(a - 1) / 6 + 0.01, (b - 1) / 6 + 0.01]; let i = 0; return () => v[i++ % 2]; };
+
+try {
+  /* ---------- 1. pruebas dirigidas ---------- */
+  let base = hastaTurnoNormal(partida());
+  ok(base.evento && R.EVENTOS[base.evento.id], 'al empezar la partida debe salir un evento');
+  ok(base.log.some((l) => l.ev === base.evento.id), 'el evento debe quedar en el registro con su id');
+
+  // Localiza un hexágono con número y un jugador con poblado en él
+  function escenario() {
+    let s = clon(base);
+    s.fase = 'pre';
+    for (let i = 0; i < 19; i++) {
+      const h = s.tablero.hexes[i];
+      if (!h.n || h.n === 7) continue;
+      for (const v of R.getGeo().hexes[i].v) { const b = s.edif[v]; if (b) return { s, hex: i, n: h.n, tipo: h.t, seat: b.o, mult: b.c ? 2 : 1 }; }
+    }
+    throw new Error('sin escenario');
+  }
+  const sc = escenario();
+  const tira = (s, evId, seat) => {
+    s = clon(s); s.turno = seat; s.fase = 'pre'; s.evento = evId ? { id: evId, n: 0 } : null; s.ladron = s.tablero.hexes.findIndex((h) => h.t === 'desierto');
+    // dados con la suma del número del hexágono
+    const n = sc.n; const a = Math.min(6, n - 1), b = n - a;
+    return R.aplicar(s, { t: 'tirar' }, seat, rngDados(a, b));
+  };
+  // cuánto produce ese jugador del recurso con cada evento (otros hexágonos con el mismo número también cuentan)
+  const mano0 = (s) => s.mano[sc.seat][sc.tipo];
+  const sin = tira(sc.s, null, sc.seat), plaga = tira(sc.s, 'plaga_' + sc.tipo, sc.seat), bon = tira(sc.s, 'bonanza_' + sc.tipo, sc.seat);
+  const dSin = mano0(sin) - mano0(sc.s), dPlaga = mano0(plaga) - mano0(sc.s), dBon = mano0(bon) - mano0(sc.s);
+  ok(dSin >= 1, 'sin evento debe producir (dSin=' + dSin + ')');
+  ok(dPlaga === 0 || dPlaga < dSin, 'la plaga debe reducir la producción de ese recurso (dSin=' + dSin + ', dPlaga=' + dPlaga + ')');
+  ok(dBon === dSin + 1 || dBon > dSin, 'la bonanza debe dar 1 extra (dSin=' + dSin + ', dBon=' + dBon + ')');
+
+  // banca: feria e impuestos
+  let sb = clon(sc.s); sb.evento = null;
+  const t0 = R.tasaBanca(sb, 0, 'madera');
+  sb.evento = { id: 'feria', n: 0 }; const tF = R.tasaBanca(sb, 0, 'madera');
+  sb.evento = { id: 'impuestos', n: 0 }; const tI = R.tasaBanca(sb, 0, 'madera');
+  ok(tF <= 3 && tF <= t0, 'feria: la banca debe ser 3:1 como mucho'); ok(tI === t0 + 1, 'impuestos: +1 carta (era ' + t0 + ', es ' + tI + ')');
+
+  // noche oscura: el ladrón no roba
+  let sn = clon(sc.s); sn.turno = 0; sn.fase = 'ladron'; sn.volver = 'principal'; sn.evento = { id: 'noche', n: 0 };
+  for (let j = 0; j < 3; j++) { sn.mano[j] = { madera: 2, arcilla: 2, lana: 2, trigo: 2, mineral: 0 }; }
+  const antes = sn.mano.map((m) => R.RECURSOS.reduce((a, r) => a + m[r], 0));
+  // mueve el ladrón a un hexágono con edificio rival
+  let hexRival = -1; for (let i = 0; i < 19 && hexRival < 0; i++) if (i !== sn.ladron && R.getGeo().hexes[i].v.some((v) => sn.edif[v] && sn.edif[v].o !== 0)) hexRival = i;
+  const sn2 = R.aplicar(sn, { t: 'moverLadron', hex: hexRival }, 0);
+  const despues = sn2.mano.map((m) => R.RECURSOS.reduce((a, r) => a + m[r], 0));
+  ok(JSON.stringify(antes) === JSON.stringify(despues), 'noche oscura: nadie debe perder ni ganar cartas');
+
+  // efectos inmediatos: se prueban sacando cada evento a mano
+  for (const id of ['bandidos', 'diezmo', 'caridad', 'fiesta', 'mercader', 'peregrinos', 'calma']) {
+    let s = clon(base); s.fase = 'principal'; s.turno = 0;
+    s.mano = s.mano.map(() => ({ madera: 0, arcilla: 0, lana: 0, trigo: 0, mineral: 0 })); // recontar el banco
+    for (const r of R.RECURSOS) s.banco[r] = 19;
+    if (id === 'bandidos') s.mano[1] = { madera: 4, arcilla: 2, lana: 0, trigo: 0, mineral: 0 };
+    if (id === 'diezmo') s.mano[2] = { madera: 4, arcilla: 3, lana: 0, trigo: 0, mineral: 0 };
+    for (const r of R.RECURSOS) s.banco[r] = 19 - s.mano.reduce((a, m) => a + m[r], 0);
+    s.eventos.mazo = [id]; s.evento = null;
+    const before = s.mano.map((m) => R.RECURSOS.reduce((a, r) => a + m[r], 0));
+    const s2 = R.aplicar(s, { t: 'terminarTurno' }, 0);
+    const after = s2.mano.map((m) => R.RECURSOS.reduce((a, r) => a + m[r], 0));
+    ok(s2.evento.id === id, 'debe salir el evento forzado ' + id);
+    for (const r of R.RECURSOS) ok(totalRec(s2, r) === 19, id + ': conservación de ' + r);
+    const dif = after.map((x, i) => x - before[i]);
+    if (id === 'bandidos') ok(dif[1] === -1 && dif[0] === 0 && dif[2] === 0, 'bandidos: pierde 1 solo quien más tiene ' + dif);
+    if (id === 'diezmo') ok(dif[2] === -1 && dif[1] === 0, 'diezmo: entrega 1 quien tiene más de 6 ' + dif);
+    if (id === 'mercader') ok(dif[1] === 1 && dif[0] === 0 && dif[2] === 0, 'mercader: recibe 1 el jugador que tiene el turno (' + s2.turno + ') ' + dif);
+    if (id === 'calma') ok(dif.every((x) => x === 0), 'calma: no cambia nada');
+    if (id === 'peregrinos') ok(dif.every((x, i) => (before[i] < 3 ? x === 1 : x === 0)), 'peregrinos: +1 a quien tiene menos de 3 ' + dif + ' / antes ' + before);
+  }
+
+  // duración: el mismo evento se mantiene TURNOS_EVENTO turnos
+  let sd = clon(base); const ids = [];
+  for (let t = 0; t < 9; t++) { ids.push(sd.evento.n + ':' + R.turnosEvento(sd)); sd.fase = 'principal'; sd = R.aplicar(sd, { t: 'terminarTurno' }, sd.turno); }
+  ok(ids.join(' ') === '0:3 0:2 0:1 3:3 3:2 3:1 6:3 6:2 6:1', 'duración de eventos: ' + ids.join(' '));
+
+  /* ---------- 2. partidas completas con eventos ---------- */
+  const vistos = {}; let terminadas = 0; const turnos = [];
+  const PARTIDAS = 60;
+  for (let g = 0; g < PARTIDAS; g++) {
+    let s = partida(true, [10, 12, 15][g % 3], 3 + (g % 2));
+    let pasos = 0;
+    while (s.fase !== 'fin' && pasos < 40000) {
+      pasos++;
+      const seat = B.quienActua(s);
+      try { s = R.aplicar(s, B.decidir(s, seat), seat); } catch (e) { if (!(e instanceof R.ReglaError)) throw e; s = R.aplicar(s, B.emergencia(s, seat), seat); }
+      if (s.evento) vistos[s.evento.id] = 1;
+      if (pasos % 25 === 0) for (const r of R.RECURSOS) if (totalRec(s, r) !== 19) throw new Error('Conservación rota en ' + r + ' (evento ' + (s.evento && s.evento.id) + ')');
+    }
+    if (s.fase === 'fin') { terminadas++; turnos.push(s.turnoN); }
+    for (const r of R.RECURSOS) if (totalRec(s, r) !== 19) throw new Error('Conservación rota al final en ' + r);
+  }
+  turnos.sort((a, b) => a - b);
+  ok(terminadas === PARTIDAS, 'todas las partidas deben terminar: ' + terminadas + '/' + PARTIDAS);
+  ok(Object.keys(vistos).length === Object.keys(R.EVENTOS).length, 'deben salir los ' + Object.keys(R.EVENTOS).length + ' eventos; salieron ' + Object.keys(vistos).length);
+
+  out.textContent = (fallos.length ? 'FALLOS:\n- ' + fallos.join('\n- ') : 'OK') + '\n' + JSON.stringify({ pruebasDirigidas: { dSin, dPlaga, dBon, tasaBase: t0, feria: tF, impuestos: tI }, partidas: PARTIDAS, terminadas, turnosMediana: turnos[turnos.length >> 1], eventosVistos: Object.keys(vistos).length + '/' + Object.keys(R.EVENTOS).length }, null, 1);
+} catch (e) { out.textContent = 'FALLO: ' + e.message + '\n' + e.stack; }
+document.title = out.textContent.slice(0, 5);
+</script>

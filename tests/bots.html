@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bots contra bots</title>
+<pre id="out">ejecutando…</pre>
+<script type="module">
+/* Partidas de solo bots: comprueba que terminan, que ninguna acción elegida es ilegal y mide su ritmo. */
+import * as R from '../game-rules.js';
+import * as B from '../bot.js';
+const out = document.getElementById('out');
+const stats = { partidas: 0, terminadas: 0, turnos: [], puntosGanador: [], errores: {}, ganadoresPorAsiento: {}, ciudades: 0, ruta: 0, ejercito: 0 };
+try {
+  for (let g = 0; g < 40; g++) {
+    const n = 3 + (g % 2);
+    let s = R.crearJuego(Array.from({ length: n }, (_, i) => ({ id: 'b' + i, nombre: 'Bot' + i, color: R.COLORES[i].id, bot: true })), Math.random, { puntos: +(new URLSearchParams(location.search).get('p')) || 10 });
+    let pasos = 0;
+    while (s.fase !== 'fin' && pasos < 20000) {
+      pasos++;
+      const seat = B.quienActua(s);
+      if (seat === null) throw new Error('Nadie actúa en fase ' + s.fase + ' turno ' + s.turno);
+      let a = B.decidir(s, seat);
+      if (!a) throw new Error('Bot sin acción en fase ' + s.fase);
+      try { s = R.aplicar(s, a, seat); }
+      catch (e) {
+        if (!(e instanceof R.ReglaError)) throw e;
+        stats.errores[a.t + ': ' + e.message] = (stats.errores[a.t + ': ' + e.message] || 0) + 1;
+        s = R.aplicar(s, B.emergencia(s, seat), seat);
+      }
+    }
+    stats.partidas++;
+    if (s.fase === 'fin') {
+      stats.terminadas++; stats.turnos.push(s.turnoN); stats.puntosGanador.push(R.puntos(s, s.ganador, true));
+      stats.ganadoresPorAsiento[s.ganador] = (stats.ganadoresPorAsiento[s.ganador] || 0) + 1;
+    }
+    stats.ciudades += Object.values(s.edif).filter((b) => b.c).length;
+    if (s.rutaMax !== null) stats.ruta++; if (s.ejercito !== null) stats.ejercito++;
+  }
+  const t = stats.turnos.slice().sort((a, b) => a - b);
+  out.textContent = 'OK ' + JSON.stringify({
+    partidas: stats.partidas, terminadas: stats.terminadas,
+    turnosMin: t[0], turnosMediana: t[t.length >> 1], turnosMax: t[t.length - 1],
+    puntosGanador: stats.puntosGanador.reduce((a, b) => a + b, 0) / (stats.puntosGanador.length || 1),
+    ciudadesPorPartida: stats.ciudades / stats.partidas, conGranRuta: stats.ruta, conMayorEjercito: stats.ejercito,
+    ganadoresPorAsiento: stats.ganadoresPorAsiento, erroresDeLaIA: stats.errores,
+  }, null, 1);
+} catch (e) { out.textContent = 'FALLO: ' + e.message + '\n' + e.stack; }
+document.title = out.textContent.slice(0, 5);
+</script>
