@@ -618,7 +618,7 @@ const ACC = {
     s.turnoN++;
     s.fase = 'pre';
     anotar(s, s.turno, `Turno de ${nom(s, s.turno)}.`);
-    if (!s.evento || s.turnoN - s.evento.n >= TURNOS_EVENTO) sacarEvento(s);
+    if (s.turnoN >= s.n && (!s.evento || s.turnoN - s.evento.n >= TURNOS_EVENTO)) sacarEvento(s); // el primero, tras la primera ronda
     comprobarBloqueo(s);
   },
 };
@@ -645,7 +645,7 @@ function construirSetup(s, a, seat) {
     s.carr[a.id] = seat;
     anotar(s, seat, `🛣️ ${nom(s, seat)} coloca una carretera.`);
     st.i++; st.paso = 'poblado'; st.ultimo = null;
-    if (st.i >= 2 * s.n) { s.fase = 'pre'; s.turno = 0; anotar(s, null, '🔢 ¡Se revelan las fichas de número!'); anotar(s, 0, `¡Fin de la colocación! Turno de ${nom(s, 0)}.`); sacarEvento(s); }
+    if (st.i >= 2 * s.n) { s.fase = 'pre'; s.turno = 0; anotar(s, null, '🔢 ¡Se revelan las fichas de número!'); anotar(s, 0, `¡Fin de la colocación! Turno de ${nom(s, 0)}.`); } // sin evento en la primera ronda
     else s.turno = s.orden[st.i];
   }
 }

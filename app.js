@@ -814,7 +814,7 @@ function modalAyuda() {
       <li>🎁 <b>Buena Cosecha</b>: coges 2 cartas que quieras de la banca.</li>
       <li>👑 <b>Acaparador</b>: eliges un recurso y todos te dan todas sus cartas de ese tipo.</li>
       <li>🏆 <b>Punto de Victoria</b>: 1 punto oculto, cuenta solo.</li></ul>`)}
-    ${sec('📜 Eventos del valle (opcional)', `<p>Si el anfitrión los activa al crear la partida, <b>cada ${R.TURNOS_EVENTO} turnos sale un evento</b> que se ve en la barra de arriba (tócalo para leerlo). Unos son buenos, otros malos y otros no hacen nada. Los <b>efectos inmediatos</b> se aplican al instante y el resto dura <b>esos ${R.TURNOS_EVENTO} turnos</b>.</p>
+    ${sec('📜 Eventos del valle (opcional)', `<p>Si el anfitrión los activa al crear la partida, <b>a partir de la segunda ronda, cada ${R.TURNOS_EVENTO} turnos sale un evento</b> que se ve en la barra de arriba (tócalo para leerlo). Unos son buenos, otros malos y otros no hacen nada. Los <b>efectos inmediatos</b> se aplican al instante y el resto dura <b>esos ${R.TURNOS_EVENTO} turnos</b>.</p>
       <ul>${Object.values(R.EVENTOS).map((e) => `<li>${e.emoji} <b>${esc(e.nombre)}:</b> ${esc(e.desc)}</li>`).join('')}</ul>`)}
     ${sec('🏁 Al empezar: colocar tus primeras piezas', `<p>Al principio cada jugador coloca <b>2 poblados y 2 carreteras gratis</b>, por turnos (el orden se invierte en la segunda vuelta). Es lo más importante de la partida (y un poco de suerte, porque no ves los números):</p><ul>
       <li>Los <b>números están ocultos</b> (aparecen como «?») hasta que todos hayan colocado sus 2 poblados y 2 carreteras. Elige por <b>recursos distintos</b> y por los <b>puertos</b>; cuando se revelen, ya sabrás qué has conseguido.</li>

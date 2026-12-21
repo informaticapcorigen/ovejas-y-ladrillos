@@ -16,7 +16,7 @@ Construye poblados, ciudades y carreteras en un valle de hexágonos. Cada hexág
 - **Contra bots:** 2 o 3 bots, con dificultad Fácil, Normal o Difícil. Se guarda en el navegador.
 - **2 personas en el mismo móvil** (+ 1 o 2 bots), con pantalla de relevo para no verse las cartas.
 - **Con amigos:** crea una sala y comparte el enlace (`…/?sala=ABCD`) por WhatsApp. Negociad de viva voz; la app solo pasa las cartas.
-- **Eventos del valle (opcional):** cada 3 turnos sale un evento (cosechas, plagas, feria, bandidos…).
+- **Eventos del valle (opcional):** a partir de la segunda ronda, cada 3 turnos sale un evento (cosechas, plagas, feria, bandidos…).
 
 ## 📴 Sin conexión e instalable
 La primera vez que se abre con internet, el móvil guarda el juego entero (código, ilustraciones, voces y música) con un *service worker* (`sw.js`). Después se puede jugar **sin conexión** contra bots o con 2 personas en el mismo móvil; las salas con amigos vuelven en cuanto hay internet.

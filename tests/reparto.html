@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Reparto inicial</title>
+<pre id="out">ejecutando…</pre>
+<script type="module">
+/* Comprueba las cartas con las que empieza cada jugador: 1 por cada hexágono (no desierto) del segundo poblado. */
+import * as R from '../game-rules.js';
+import * as B from '../bot.js';
+const res = {};
+try {
+  for (const eventos of [false, true]) {
+    let jugadores = 0, menos = 0, mas = 0; const culpables = {};
+    for (let g = 0; g < 1000; g++) {
+      const n = 3 + (g % 2);
+      let s = R.crearJuego(Array.from({ length: n }, (_, i) => ({ id: 'b' + i, nombre: 'B' + i, color: R.COLORES[i].id, bot: true })), Math.random, { eventos });
+      const esperado = [], puestos = Array(n).fill(0);
+      while (s.fase === 'setup') {
+        const seat = B.quienActua(s), a = B.decidir(s, seat);
+        if (a.tipo === 'poblado' && ++puestos[seat] === 2) esperado[seat] = R.getGeo().verts[a.id].hexes.filter((h) => s.tablero.hexes[h].t !== 'desierto').length;
+        s = R.aplicar(s, a, seat);
+      }
+      for (let i = 0; i < n; i++) {
+        jugadores++;
+        const d = R.totalMano(s, i) - esperado[i];
+        if (d < 0) { menos++; culpables[s.evento ? s.evento.id : 'sin evento'] = (culpables[s.evento ? s.evento.id : 'sin evento'] || 0) + 1; }
+        if (d > 0) mas++;
+      }
+    }
+    res[eventos ? 'conEventos' : 'sinEventos'] = { jugadores, conMenos: menos, conMas: mas, culpables };
+  }
+  document.getElementById('out').textContent = JSON.stringify(res, null, 1);
+} catch (e) { document.getElementById('out').textContent = 'FALLO: ' + e.stack; }
+</script>
