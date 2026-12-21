@@ -11,10 +11,10 @@
  *   con amigos se desactivan solas.
  * ========================================================================== */
 // Cambiar el número al añadir voces o ilustraciones: así los móviles ya instalados las guardan también
-const CACHE = 'ovejas-v1';
+const CACHE = 'ovejas-v2';
 const NUCLEO = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
-  'app.js', 'game-rules.js', 'bot.js', 'network.js', 'firebase-config.js', 'board-renderer.js',
+  'app.js', 'game-rules.js', 'bot.js', 'bot-extremo.js', 'network.js', 'firebase-config.js', 'board-renderer.js',
   'audioctx.js', 'sonido.js', 'voz.js', 'musica.js', 'voces.json', 'assets/lista.json',
 ];
 

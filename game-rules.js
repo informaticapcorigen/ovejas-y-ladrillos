@@ -651,15 +651,16 @@ function construirSetup(s, a, seat) {
 }
 
 /** Aplica una acción de `seat` y devuelve un NUEVO estado. Lanza ReglaError si es ilegal. */
-export function aplicar(estado, accion, seat, rng = Math.random) {
+/** `enSitio` modifica el propio estado, sin copiarlo (solo para las simulaciones del bot, que ya usan una copia). */
+export function aplicar(estado, accion, seat, rng = Math.random, enSitio = false) {
   _rng = rng;
-  const s = JSON.parse(JSON.stringify(estado));
+  const s = enSitio ? estado : JSON.parse(JSON.stringify(estado));
   if (s.ganador !== null) err('La partida ya terminó');
   const fn = ACC[accion.t];
   if (!fn) err('Acción desconocida');
   if (!(seat >= 0 && seat < s.n)) err('Jugador no válido');
   fn(s, accion, seat);
-  recalcular(s);
+  if (!enSitio || accion.t === 'construir' || accion.t === 'jugarDesarrollo') recalcular(s); // lo demás no cambia ruta ni ejército
   comprobarVictoria(s);
   return s;
 }

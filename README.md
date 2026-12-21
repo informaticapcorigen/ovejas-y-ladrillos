@@ -13,7 +13,7 @@ Construye poblados, ciudades y carreteras en un valle de hexágonos. Cada hexág
 - Gana quien llega a 10 puntos (o 12 o 15) en su turno. La ayuda completa está en el botón **?** de la partida.
 
 ## Modos
-- **Contra bots:** 2 o 3 bots, con dificultad Fácil, Normal o Difícil. Se guarda en el navegador.
+- **Contra bots:** 2 o 3 bots, con dificultad Fácil, Normal, Difícil o Extremo (simula las rondas siguientes antes de jugar; no mira cartas ocultas). Se guarda en el navegador.
 - **2 personas en el mismo móvil** (+ 1 o 2 bots), con pantalla de relevo para no verse las cartas.
 - **Con amigos:** crea una sala y comparte el enlace (`…/?sala=ABCD`) por WhatsApp. Negociad de viva voz; la app solo pasa las cartas.
 - **Eventos del valle (opcional):** a partir de la segunda ronda, cada 3 turnos sale un evento (cosechas, plagas, feria, bandidos…).

@@ -109,8 +109,8 @@ function pintarBtnVel() {
   const b = $('#btn-vel-inicio');
   if (b) b.textContent = '⏱️ Velocidad del juego: ' + NOMBRE_VEL[app.vel];
 }
-const NIV = { 1: 'Fácil', 2: 'Normal', 3: 'Difícil' };
-const NIV_DESC = { 1: 'Fácil: se despista, casi no comercia y mueve al bandido sin criterio.', 2: 'Normal: juega bien, pero a veces falla y no aprovecha todo.', 3: 'Difícil: juega a fondo, sin errores.' };
+const NIV = { 1: 'Fácil', 2: 'Normal', 3: 'Difícil', 4: 'Extremo' };
+const NIV_DESC = { 1: 'Fácil: se despista, casi no comercia y mueve al bandido sin criterio.', 2: 'Normal: juega bien, pero a veces falla y no aprovecha todo.', 3: 'Difícil: juega a fondo, sin errores.', 4: 'Extremo: prueba cada jugada varias rondas por delante y va a por quien va ganando. No hace trampas.' };
 /** Interruptor de Eventos del valle (inicio y lobby; en el lobby solo lo cambia el anfitrión). */
 function pintarEventos() {
   const enLobby = app.room && app.room.fase === 'lobby';
@@ -146,7 +146,7 @@ function pintarPuntos() {
 /** Selector de dificultad (en el inicio y en el lobby). */
 function pintarNivel() {
   document.querySelectorAll('.nivel-chips').forEach((c) => {
-    c.innerHTML = [1, 2, 3].map((n) => `<button type="button" class="chip ${app.nivel === n ? 'sel' : ''}" data-n="${n}">${NIV[n]}</button>`).join('');
+    c.innerHTML = [1, 2, 3, 4].map((n) => `<button type="button" class="chip ${app.nivel === n ? 'sel' : ''}" data-n="${n}">${NIV[n]}</button>`).join('');
     c.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { app.nivel = +b.dataset.n; localStorage.setItem('cdv_nivel', app.nivel); pintarNivel(); const bb = $('#btn-bot'); if (bb) bb.textContent = '🤖 Añadir bot (' + NIV[app.nivel] + ')'; }));
   });
   document.querySelectorAll('.nivel-desc').forEach((d) => (d.textContent = NIV_DESC[app.nivel]));

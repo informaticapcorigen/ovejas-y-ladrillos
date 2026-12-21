@@ -12,6 +12,7 @@
  * No negocia con jugadores (ignora los envíos de cartas).
  * ========================================================================== */
 import * as R from './game-rules.js';
+import { decidirExtremo } from './bot-extremo.js';
 
 const rnd = () => Math.random();
 const pts = (n) => (n ? 6 - Math.abs(7 - n) : 0); // puntos de probabilidad de una ficha
@@ -29,6 +30,7 @@ export const NIVELES = {
   1: { nombre: 'Fácil', ruido: 10, errar: 0.14, comercio: 0.25, ladronAzar: 0.85, estricto: false },
   2: { nombre: 'Normal', ruido: 3.5, errar: 0.1, comercio: 0.6, ladronAzar: 0.3, estricto: true },
   3: { nombre: 'Difícil', ruido: 0.8, errar: 0, comercio: 1, ladronAzar: 0, estricto: true },
+  4: { nombre: 'Extremo', ruido: 0, errar: 0, comercio: 1, ladronAzar: 0, estricto: true, extremo: true }, // ver bot-extremo.js
 };
 let P = NIVELES[3]; // nivel del bot que está decidiendo (se fija en decidir())
 const nivelDe = (s, seat) => NIVELES[(s.jugadores[seat] || {}).nivel] || NIVELES[3];
@@ -228,6 +230,7 @@ export function quienActua(s) {
 
 export function decidir(s, seat) {
   P = nivelDe(s, seat);
+  if (P.extremo) { const a = decidirExtremo(s, seat); if (a !== undefined) return a; P = nivelDe(s, seat); }
   switch (s.fase) {
     case 'setup': return s.turno === seat ? colocarSetup(s, seat) : null;
     case 'descarte': return s.descarte[seat] ? descartar(s, seat) : null;

@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nivel Extremo</title>
+<pre id="out">ejecutando…</pre>
+<script type="module">
+/* 1 bot Extremo contra bots Difíciles, repartido entre varios hilos.
+   ?g=partidas &n=jugadores &p=meta &sim=simulaciones por opción &rondas=cuántas rondas mira */
+const q = new URLSearchParams(location.search), n = +q.get('n') || 3, meta = +q.get('p') || 10, G = +q.get('g') || 200, N = +q.get('sim') || 60, H = +q.get('rondas') || 2;
+const hilos = Math.max(2, (navigator.hardwareConcurrency || 4) - 2), t0 = Date.now();
+let hechas = 0, gana = 0, terminadas = 0, bloqueadas = 0, errores = 0, lento = 0;
+const out = document.getElementById('out');
+for (let w = 0; w < hilos; w++) {
+  const k = new Worker('extremo-worker.js', { type: 'module' });
+  k.onerror = (e) => { out.textContent = 'FALLO: ' + e.message; };
+  k.onmessage = ({ data: d }) => {
+    hechas++; gana += d.gana; terminadas += d.fin; bloqueadas += d.bloqueo; errores += d.errores; lento = Math.max(lento, d.lento);
+    const r = { n, meta, sim: N, rondas: H, partidas: hechas, terminadas, bloqueadas, errores, victoriasExtremo: (100 * gana / hechas).toFixed(1) + '%', porReparto: (100 / n).toFixed(0) + '%', peorDecisionMs: Math.round(lento), segundos: Math.round((Date.now() - t0) / 1000), hilos };
+    document.title = hechas + '/' + G + ' ' + r.victoriasExtremo;
+    out.textContent = (hechas === G ? 'OK ' : 'van ') + JSON.stringify(r);
+  };
+  k.postMessage({ desde: Math.floor((w * G) / hilos), hasta: Math.floor(((w + 1) * G) / hilos), n, meta, N, H });
+}
+</script>
