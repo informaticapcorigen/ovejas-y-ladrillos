@@ -73,7 +73,7 @@ Si falta una imagen, el juego dibuja un respaldo con colores y emojis.
 python -m http.server 8000
 ```
 
-y abre <http://localhost:8000> (con doble clic en `index.html` no funciona). Para comprobar las reglas: `node tests/sim.mjs` (80 partidas de bots, comprueba también que cada suceso tiene su voz).
+y abre <http://localhost:8000> (con doble clic en `index.html` no funciona). Para comprobar las reglas: `node tests/sim.mjs` (80 partidas de bots, comprueba también que cada suceso tiene su voz) y `node tests/limpio.mjs` (los bots no usan información oculta).
 
 ## Estructura
 

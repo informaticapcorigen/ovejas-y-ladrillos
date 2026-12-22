@@ -27,11 +27,11 @@ const app = {
 
 /* ================================================================ Utilidades UI */
 let toastT = null;
-function toast(msg, mal = false) {
+function toast(msg, mal = false, aviso = false) { // aviso: grande y más rato, para lo que no debe pasar desapercibido
   const t = $('#toast');
-  t.textContent = msg; t.className = 'ver' + (mal ? ' mal' : '');
+  t.textContent = msg; t.className = 'ver' + (mal ? ' mal' : '') + (aviso ? ' aviso' : '');
   if (mal) sonar('error');
-  clearTimeout(toastT); toastT = setTimeout(() => (t.className = ''), mal ? 3200 : 2000);
+  clearTimeout(toastT); toastT = setTimeout(() => (t.className = ''), aviso ? 6000 : mal ? 3200 : 2000);
 }
 function mostrar(id) {
   ['inicio', 'lobby', 'juego'].forEach((p) => ($('#pantalla-' + p).hidden = p !== id));
@@ -355,9 +355,19 @@ function onJuego() {
   const n = s.nlog || 0;
   if (app.ui.nlog === null && s.fase === 'setup' && n <= 1) decir('inicio');
   if (app.ui.nlog === null) app.ui.nlog = n;
-  else if (n > app.ui.nlog) { const nuevas = s.log.slice(-Math.min(n - app.ui.nlog, s.log.length)); app.ui.nlog = n; sonidosDe(nuevas, s); }
+  else if (n > app.ui.nlog) { const nuevas = s.log.slice(-Math.min(n - app.ui.nlog, s.log.length)); app.ui.nlog = n; sonidosDe(nuevas, s); avisarPerdidas(nuevas, s); }
   renderJuego();
   programarBots();
+}
+
+/** Si un Acaparador te quita cartas, lo dice bien claro (con dos personas en el dispositivo, a cada una por su nombre). */
+function avisarPerdidas(entradas, s) {
+  const local = hayLocal(), me = miSeat();
+  for (const { s: seat, rec, pierde } of entradas) {
+    if (!pierde) continue;
+    const partes = pierde.map((n, i) => (n && (local ? esHumanoLocal(s, i) : i === me) ? `${local ? s.jugadores[i].nombre + ' pierde' : 'pierdes'} ${n}\u00a0${R.EMOJI[rec]}` : null)).filter(Boolean);
+    if (partes.length) toast(`👑 ${s.jugadores[seat].nombre} juega Acaparador: ${partes.join(' · ')}`, false, true);
+  }
 }
 
 /** Frase de locución (id de voces.json) para una entrada del registro, o null. */

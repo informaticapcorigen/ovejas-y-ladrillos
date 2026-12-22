@@ -168,6 +168,7 @@ input[type=text] { min-height: 44px; border-radius: 10px; border: 2px solid #b79
 #toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%) translateY(20px); background: #2a1a0cf0; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: 88vw; text-align: center; opacity: 0; pointer-events: none; transition: .25s; z-index: 100; border: 1px solid var(--oro); }
 #toast.ver { opacity: 1; transform: translateX(-50%) translateY(0); }
 #toast.mal { background: #7c1a12f2; }
+#toast.aviso { z-index: 300; background: #7c1a12f2; font-size: 18px; font-weight: 700; padding: 14px 20px; border-width: 2px; width: max-content; }
 
 @media (max-height: 640px) { #zona-tablero { flex-basis: 42%; } .carta { min-height: 52px; } }
 @media (min-width: 521px) { #app { border-left: 3px solid #000; border-right: 3px solid #000; } }

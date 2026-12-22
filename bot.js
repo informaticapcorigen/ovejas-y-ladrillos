@@ -12,7 +12,7 @@
  * No negocia con jugadores (ignora los envíos de cartas).
  * ========================================================================== */
 import * as R from './game-rules.js';
-import { decidirExtremo } from './bot-extremo.js';
+import { decidirExtremo, produccionDe } from './bot-extremo.js';
 
 const rnd = () => Math.random();
 const pts = (n) => (n ? 6 - Math.abs(7 - n) : 0); // puntos de probabilidad de una ficha
@@ -142,15 +142,26 @@ function descartar(s, seat) {
 }
 
 /* ------------------------------------------------------------ cartas y comercio */
+/** Cartas de cada recurso que tendrán los rivales, sin mirar sus manos: las que tienen, repartidas según lo que producen. */
+function cartasEsperadas(s, seat) {
+  const e = Object.fromEntries(R.RECURSOS.map((r) => [r, 0]));
+  s.jugadores.forEach((_, i) => {
+    if (i === seat) return;
+    const p = produccionDe(s, i), n = R.totalMano(s, i), suma = R.RECURSOS.reduce((a, r) => a + p[r] + 0.01, 0);
+    for (const r of R.RECURSOS) e[r] += (n * (p[r] + 0.01)) / suma;
+  });
+  return e;
+}
+
 function jugarCarta(s, seat, obj) {
   if (s.devJugada) return null;
   if (!P.estricto) return s.dev[seat].c.includes('caballero') && rnd() < 0.5 ? { t: 'jugarDesarrollo', carta: 'caballero' } : null;
   const d = s.dev[seat].c, m = s.mano[seat], c = R.contar(s, seat);
   if (d.includes('caballero')) return { t: 'jugarDesarrollo', carta: 'caballero' };
   if (d.includes('monopolio')) {
-    const tot = (r) => s.jugadores.reduce((a, _, i) => a + (i === seat ? 0 : s.mano[i][r]), 0);
-    const r = mejor(R.RECURSOS, tot);
-    if (tot(r) >= 3) return { t: 'jugarDesarrollo', carta: 'monopolio', rec: r };
+    const esperado = cartasEsperadas(s, seat);
+    const r = mejor(R.RECURSOS, (x) => esperado[x]);
+    if (esperado[r] >= 3) return { t: 'jugarDesarrollo', carta: 'monopolio', rec: r };
   }
   if (d.includes('abundancia')) {
     const need = obj ? R.COSTES[obj.k] : { trigo: 2, mineral: 3 };

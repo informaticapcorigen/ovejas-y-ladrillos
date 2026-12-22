@@ -208,8 +208,8 @@ export function crearJuego(jugadoresLobby, rng = Math.random, opciones = {}) {
 }
 
 /* ------------------------------------------------------------------- Utilidades */
-function anotar(s, seat, m, ev) {
-  s.log.push(ev ? { s: seat, m, ev } : { s: seat, m });
+function anotar(s, seat, m, ev, extra) { // extra: datos para la interfaz
+  s.log.push({ s: seat, m, ...(ev ? { ev } : {}), ...extra });
   s.nlog = (s.nlog || 0) + 1; // contador que no se recorta: permite saber qué entradas son nuevas
   if (s.log.length > 80) s.log.splice(0, s.log.length - 80);
 }
@@ -572,9 +572,10 @@ const ACC = {
       a.recs.forEach((r) => dar(s, seat, r, 1));
       anotar(s, seat, `🎁 ${nom(s, seat)} juega Buena Cosecha y toma ${a.recs.map((r) => EMOJI[r]).join(' ')}.`);
     } else {
-      let tot = 0;
-      s.jugadores.forEach((_, i2) => { if (i2 !== seat) { const n = s.mano[i2][a.rec]; s.mano[i2][a.rec] = 0; s.mano[seat][a.rec] += n; tot += n; } });
-      anotar(s, seat, `👑 ${nom(s, seat)} juega Acaparador de ${NOMBRE[a.rec].toLowerCase()} y recibe ${tot} ${EMOJI[a.rec]}.`);
+      const pierde = s.jugadores.map((_, i2) => (i2 === seat ? 0 : s.mano[i2][a.rec])), tot = pierde.reduce((x, n) => x + n, 0);
+      pierde.forEach((n, i2) => { s.mano[i2][a.rec] -= n; });
+      s.mano[seat][a.rec] += tot;
+      anotar(s, seat, `👑 ${nom(s, seat)} juega Acaparador de ${NOMBRE[a.rec].toLowerCase()} y recibe ${tot} ${EMOJI[a.rec]}.`, null, { rec: a.rec, pierde });
     }
   },
 

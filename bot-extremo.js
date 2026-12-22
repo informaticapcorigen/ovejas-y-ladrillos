@@ -2,8 +2,8 @@
  * bot-extremo.js — Nivel «Extremo»
  * ----------------------------------------------------------------------------
  * Sin trampas: solo usa información que un jugador ve (su mano, la mesa, cuántas
- * cartas tiene cada rival y los puntos a la vista). No mira manos ajenas, el mazo
- * ni los dados. Cómo juega:
+ * cartas tiene cada rival y los puntos a la vista). No mira manos ajenas, el mazo,
+ * el próximo evento ni los dados. Cómo juega:
  *   1. Antes de cada jugada simula las 2 rondas siguientes con cada opción
  *      (repartiendo al azar las cartas que no ve) y se queda con la que da más
  *      probabilidad de ganar. Esa probabilidad sale de un modelo ajustado con
@@ -24,7 +24,7 @@ const copia = (x) => JSON.parse(JSON.stringify(x));
 const sumar = (a, b, k = 1) => { const c = { ...a }; for (const [r, n] of Object.entries(b)) c[r] = (c[r] || 0) + n * k; return c; };
 
 /** Cartas de cada recurso que un jugador espera por tirada (la mesa es pública). */
-function produccionDe(s, seat, bloqueado = 0.5) {
+export function produccionDe(s, seat, bloqueado = 0.5) {
   const p = cero();
   for (const v in s.edif) {
     const b = s.edif[v]; if (b.o !== seat) continue;
@@ -218,6 +218,9 @@ function imaginar(s, seat, azar) {
   const bolsa = Object.entries(vistas).flatMap(([k, n]) => Array(Math.max(0, n)).fill(k));
   for (let i = bolsa.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [bolsa[i], bolsa[j]] = [bolsa[j], bolsa[i]]; }
   w.mazo = bolsa.slice(0, s.mazo.length);
+  // Eventos: se sabe cuáles quedan (los demás ya han salido), pero no en qué orden
+  const ev = w.eventos.mazo;
+  for (let i = ev.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [ev[i], ev[j]] = [ev[j], ev[i]]; }
   return w;
 }
 
@@ -338,11 +341,12 @@ function descartar(s, seat) {
 
 /** Decide en las fases propias del nivel Extremo; undefined = que lo haga bot.js. */
 export function decidirExtremo(original, seat) {
-  // Red de seguridad contra trampas: trabaja sobre una copia sin las manos, cartas ni mazo ajenos
+  // Red de seguridad contra trampas: trabaja sobre una copia sin las manos, cartas, mazo ni orden de los eventos
   const s = copia(original);
   s.mano = s.mano.map((m, i) => (i === seat ? m : { ...cero(), madera: R.totalMano(original, i) }));
   s.dev = s.dev.map((d, i) => (i === seat ? d : { c: [], n: [], j: d.j }));
   s.mazo = s.mazo.map(() => 'caballero');
+  s.eventos.mazo.sort(); // quita el orden real: el próximo evento no se conoce
   s.log = [];
   switch (s.fase) {
     case 'setup': return s.turno === seat ? colocar(s, seat) : null;

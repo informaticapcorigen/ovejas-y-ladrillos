@@ -22,7 +22,7 @@
             "c": { ".validate": "newData.isString() && newData.val().length <= 12" },
             "t": { ".validate": "newData.isNumber()" },
             "bot": { ".validate": "newData.isNumber() || newData.isBoolean()" },
-            "niv": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3" },
+            "niv": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4" },
             "loc": { ".validate": "newData.isNumber() || newData.isBoolean()" },
             "$otro": { ".validate": false }
           }
