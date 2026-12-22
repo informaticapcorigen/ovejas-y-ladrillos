@@ -1,5 +1,5 @@
 /* ============================================================================
- * game-rules.js — Reglas puras de "Ovejas y Ladrillos"
+ * game-rules.js — Reglas puras de Sheeping Bricks (Ovejas y Ladrillos)
  * ----------------------------------------------------------------------------
  * Sin DOM ni red: recibe un estado (JSON) + una acción y devuelve el nuevo estado.
  * Lo usa network.js dentro de una transacción de Firebase, y la interfaz para
@@ -69,6 +69,34 @@ export const COLORES = [
   { id: 'blanco', hex: '#f4efe2', nombre: 'Blanco' },
 ];
 export const colorHex = (id) => (COLORES.find((c) => c.id === id) || COLORES[0]).hex;
+/* Encargos del valle (opcional): 3 a la vista. Cumplir uno da una medalla (1 punto); los de pícaro pueden robársela a quien va por delante.
+ * da    : entrega (cartas que se pagan a la banca)
+ * listo : hazaña; recibe lo hecho en este turno (s.hecho) y la mano. No cuesta nada.
+ * corto : resumen para la barra */
+export const RONDAS_ENCARGO = 3; // rondas sin cumplir ninguno tras las que se cambia el más antiguo
+export const ENCARGOS = {
+  jersey: { nombre: 'Jersey para el alcalde', emoji: '🧶', da: { lana: 3, trigo: 1 } },
+  pan: { nombre: 'Pan para la fiesta', emoji: '🍞', da: { trigo: 3, madera: 1 } },
+  molino: { nombre: 'Arreglar el molino', emoji: '⚙️', da: { madera: 2, mineral: 2 } },
+  horno: { nombre: 'El horno del pueblo', emoji: '🔥', da: { arcilla: 3, madera: 1 } },
+  herraduras: { nombre: 'Herraduras nuevas', emoji: '🐴', da: { mineral: 3, madera: 1 } },
+  cerca: { nombre: 'La cerca del prado', emoji: '🚧', da: { madera: 3, lana: 1 } },
+  merienda: { nombre: 'Merienda campestre', emoji: '🧺', da: { lana: 2, trigo: 2 } },
+  establo: { nombre: 'El establo de la abuela', emoji: '🏚️', da: { arcilla: 2, lana: 2 } },
+  cesta: { nombre: 'La cesta surtida', emoji: '🎁', da: { madera: 1, arcilla: 1, lana: 1, trigo: 1, mineral: 1 } },
+  costa: { nombre: 'Casa con vistas', emoji: '🌊', corto: 'Poblado en la costa', desc: 'Construye un poblado en la costa.', listo: (h) => !!h.costa },
+  puerto: { nombre: 'Gente de puerto', emoji: '⚓', corto: 'Construir en puerto', desc: 'Construye un poblado o una ciudad en un puerto.', listo: (h) => !!h.puerto },
+  monte: { nombre: 'Aires de montaña', emoji: '⛰️', corto: 'Ciudad y montaña', desc: 'Construye una ciudad junto a una montaña.', listo: (h) => !!h.monte },
+  obra: { nombre: 'Obra mayor', emoji: '🛣️', corto: '2 carreteras', desc: 'Construye 2 carreteras en el mismo turno (las gratis no cuentan).', listo: (h) => h.carretera >= 2 },
+  regateo: { nombre: 'Buen regateo', emoji: '🏦', corto: '2 cambios', desc: 'Haz 2 cambios con la banca o los puertos en el mismo turno.', listo: (h) => h.banca >= 2 },
+  biblioteca: { nombre: 'Ratón de biblioteca', emoji: '📚', corto: '2 cartas progreso', desc: 'Compra 2 cartas de progreso en el mismo turno.', listo: (h) => h.carta >= 2 },
+  granero: { nombre: 'Granero lleno', emoji: '🌾', corto: '5 cartas iguales', desc: 'Enseña 5 cartas del mismo recurso. No las pierdes.', listo: (h, m) => RECURSOS.some((r) => m[r] >= 5) },
+  ovejas: { nombre: 'Ovejas despistadas', emoji: '🐑', picaro: true, da: { lana: 3, madera: 2 } },
+  contrabando: { nombre: 'Contrabando nocturno', emoji: '🌙', picaro: true, da: { mineral: 3, trigo: 2 } },
+  ilegal: { nombre: 'Obra sin permiso', emoji: '🧱', picaro: true, da: { arcilla: 3, madera: 2 } },
+  banquete: { nombre: 'Banquete sospechoso', emoji: '🍖', picaro: true, da: { lana: 2, trigo: 1, mineral: 2 } },
+  golpe: { nombre: 'Golpe maestro', emoji: '🎭', picaro: true, corto: 'Alguacil y edificio', desc: 'Juega un Alguacil y construye un poblado o una ciudad en el mismo turno.', listo: (h) => !!(h.alguacil && (h.poblado || h.ciudad)) },
+};
 
 export class ReglaError extends Error {}
 const err = (m) => { throw new ReglaError(m); };
@@ -182,7 +210,7 @@ export function crearJuego(jugadoresLobby, rng = Math.random, opciones = {}) {
   const cero = () => Object.fromEntries(RECURSOS.map((r) => [r, 0]));
   const s = {
     n,
-    opciones: { puntos: PUNTOS_META.includes(opciones.puntos) ? opciones.puntos : 10, eventos: !!opciones.eventos },
+    opciones: { puntos: PUNTOS_META.includes(opciones.puntos) ? opciones.puntos : 10, eventos: !!opciones.eventos, encargos: !!opciones.encargos },
     jugadores: orden.map((j) => ({ id: j.id, nombre: j.nombre, color: j.color, bot: !!j.bot, nivel: j.nivel || 3, ...(j.local ? { local: 1 } : {}) })),
     tablero: { hexes: tab.hexes, puertos: tab.puertos },
     ladron: tab.ladron,
@@ -200,6 +228,8 @@ export function crearJuego(jugadoresLobby, rng = Math.random, opciones = {}) {
     rutaMax: null, rutaLen: Array(n).fill(0), ejercito: null,
     ganador: null, log: [], turnoN: 0,
     eventos: { mazo: opciones.eventos ? mezclar(Object.keys(EVENTOS), rng) : [] }, evento: null,
+    encargos: opciones.encargos ? { vista: [], mazo: mezclar(Object.keys(ENCARGOS), rng), ultimo: 0, hecho: false } : null, // se descubren al acabar la colocación
+    medallas: orden.map(() => 0), hecho: {}, // hecho: lo construido, cambiado y comprado en este turno
     firma: '', turnoProgreso: 0, // para detectar partidas bloqueadas (nadie puede avanzar)
   };
   s.turno = s.orden[0];
@@ -236,9 +266,14 @@ export function puntos(s, seat, conOcultos = false) {
   for (const v in s.edif) { const b = s.edif[v]; if (b.o === seat) p += b.c ? 2 : 1; }
   if (s.rutaMax === seat) p += 2;
   if (s.ejercito === seat) p += 2;
+  if (s.medallas) p += s.medallas[seat]; // encargos cumplidos
   if (conOcultos) p += [...s.dev[seat].c, ...s.dev[seat].n].filter((c) => c === 'victoria').length;
   return p;
 }
+
+/** ¿Está el vértice en un puerto? ¿Y junto a un hexágono de ese recurso? */
+export const enPuerto = (s, v) => s.tablero.puertos.some((p) => { const e = getGeo().edges[p.e]; return e.a === v || e.b === v; });
+export const juntoA = (s, v, res) => getGeo().verts[v].hexes.some((h) => s.tablero.hexes[h].t === res);
 
 /** Tasa de intercambio con la banca para un recurso (4, 3 o 2). */
 export function tasaBanca(s, seat, res) {
@@ -414,6 +449,34 @@ function robarCarta(s, ladron, victima) {
   anotar(s, ladron, `🦹 ${nom(s, ladron)} roba una carta a ${nom(s, victima)}.`);
 }
 
+/* ------------------------------------------------------------------ Encargos */
+/** Apunta algo hecho en este turno (para las hazañas). */
+function apuntar(s, k) { if (s.encargos) s.hecho[k] = (s.hecho[k] || 0) + 1; }
+
+/** Completa los 3 encargos a la vista: siempre uno de pícaro y dos normales. */
+function reponerEncargos(s) {
+  const E = s.encargos;
+  while (E.vista.length < 3) {
+    const falta = !E.vista.some((x) => ENCARGOS[x.id].picaro), vale = (id) => !!ENCARGOS[id].picaro === falta;
+    if (!E.mazo.some(vale)) E.mazo = mezclar(Object.keys(ENCARGOS).filter((id) => !E.vista.some((x) => x.id === id)));
+    let i = E.mazo.length - 1;
+    while (!vale(E.mazo[i])) i--;
+    E.vista.push({ id: E.mazo.splice(i, 1)[0] });
+  }
+}
+
+/** ¿Cumple ya `seat` lo que pide el encargo? (Sin mirar si es su turno.) */
+export const encargoListo = (s, seat, id) => (ENCARGOS[id].da ? puedePagar(s.mano[seat], ENCARGOS[id].da) : ENCARGOS[id].listo(s.hecho, s.mano[seat]));
+/** ¿Puede cumplirlo ahora mismo? */
+export const puedeEncargo = (s, seat, id) => !!s.encargos && s.turno === seat && s.fase === 'principal' && !s.encargos.hecho && s.encargos.vista.some((x) => x.id === id) && encargoListo(s, seat, id);
+
+/** A quién se le puede robar una medalla: de quienes tienen alguna y van por delante o empatados contigo, el que más puntos a la vista tenga (varios si empatan). */
+export function robables(s, seat) {
+  const l = s.jugadores.map((_, i) => i).filter((i) => i !== seat && s.medallas[i] > 0 && puntos(s, i) >= puntos(s, seat));
+  const max = Math.max(...l.map((i) => puntos(s, i)));
+  return l.filter((i) => puntos(s, i) === max);
+}
+
 /** Saca un evento nuevo (si la sala los tiene activados) y aplica los efectos inmediatos. */
 function sacarEvento(s) {
   if (!s.opciones || !s.opciones.eventos) return;
@@ -454,7 +517,7 @@ const ACC = {
     if (t === 'carretera') {
       if (c.carreteras >= LIMITES.carretera) err('Ya tienes las 15 carreteras');
       if (!esValidaCarretera(s, seat, a.id)) err('La carretera debe conectar con tu red');
-      if (s.fase !== 'carreteras') pagar(s, seat, COSTES.carretera);
+      if (s.fase !== 'carreteras') { pagar(s, seat, COSTES.carretera); apuntar(s, 'carretera'); }
       s.carr[a.id] = seat;
       anotar(s, seat, `🛣️ ${nom(s, seat)} construye una carretera.`);
       if (s.fase === 'carreteras') {
@@ -467,6 +530,9 @@ const ACC = {
       pagar(s, seat, COSTES.poblado);
       s.edif[a.id] = { o: seat, c: 0 };
       anotar(s, seat, `🏠 ${nom(s, seat)} construye un poblado.`);
+      apuntar(s, 'poblado');
+      if (getGeo().verts[a.id].hexes.length < 3) apuntar(s, 'costa');
+      if (enPuerto(s, a.id)) apuntar(s, 'puerto');
     } else if (t === 'ciudad') {
       if (c.ciudades >= LIMITES.ciudad) err('Ya tienes las 4 ciudades');
       const b = s.edif[a.id];
@@ -474,6 +540,9 @@ const ACC = {
       pagar(s, seat, COSTES.ciudad);
       b.c = 1;
       anotar(s, seat, `🏰 ${nom(s, seat)} mejora un poblado a ciudad.`);
+      apuntar(s, 'ciudad');
+      if (enPuerto(s, a.id)) apuntar(s, 'puerto');
+      if (juntoA(s, a.id, 'mineral')) apuntar(s, 'monte');
     } else err('Construcción desconocida');
   },
 
@@ -534,6 +603,7 @@ const ACC = {
     pagar(s, seat, COSTES.desarrollo);
     s.dev[seat].n.push(s.mazo.pop());
     anotar(s, seat, `🃏 ${nom(s, seat)} compra una carta de progreso.`);
+    apuntar(s, 'carta');
   },
 
   jugarDesarrollo(s, a, seat) {
@@ -563,6 +633,7 @@ const ACC = {
     if (tipo === 'caballero') {
       d.j++;
       s.volver = s.fase; s.fase = 'ladron';
+      apuntar(s, 'alguacil');
       anotar(s, seat, `⚔️ ${nom(s, seat)} llama a un Alguacil.`);
     } else if (tipo === 'carreteras') {
       s.carrerasLibres = Math.min(2, LIMITES.carretera - contar(s, seat).carreteras);
@@ -607,6 +678,33 @@ const ACC = {
     s.mano[seat][a.da] -= tasa; s.banco[a.da] += tasa;
     dar(s, seat, a.recibe, 1);
     anotar(s, seat, `🏦 ${nom(s, seat)} cambia ${tasa}${EMOJI[a.da]} por 1${EMOJI[a.recibe]} (${tasa}:1).`);
+    apuntar(s, 'banca');
+  },
+
+  /** Cumplir un encargo a la vista. En los de pícaro, `victima` elige a quién robar si hay varios empatados. */
+  encargo(s, a, seat) {
+    if (seat !== s.turno) err('No es tu turno');
+    if (!s.encargos) err('Esta partida no tiene encargos');
+    if (s.fase !== 'principal') err('Los encargos se cumplen después de tirar los dados');
+    if (s.encargos.hecho) err('Solo puedes cumplir uno por turno');
+    const i = s.encargos.vista.findIndex((x) => x.id === a.id);
+    if (i < 0) err('Ese encargo no está a la vista');
+    const e = ENCARGOS[a.id];
+    if (!encargoListo(s, seat, a.id)) err('Aún no cumples ese encargo');
+    let victima = null;
+    if (e.picaro) {
+      const l = robables(s, seat);
+      if (l.length === 1) victima = l[0];
+      else if (l.length > 1) { if (!l.includes(a.victima)) err('Elige a quién robarle la medalla'); victima = a.victima; }
+    }
+    if (e.da) pagar(s, seat, e.da);
+    s.medallas[seat]++;
+    if (victima !== null) s.medallas[victima]--;
+    if (victima !== null) anotar(s, seat, `🦊 ${nom(s, seat)} cumple «${e.nombre}» y le roba una medalla a ${nom(s, victima)}.`, null, { enc: a.id, victima });
+    else anotar(s, seat, `🏅 ${nom(s, seat)} cumple «${e.nombre}» y gana una medalla.`, null, { enc: a.id });
+    s.encargos.vista.splice(i, 1);
+    s.encargos.hecho = true; s.encargos.ultimo = s.turnoN;
+    reponerEncargos(s);
   },
 
   terminarTurno(s, a, seat) {
@@ -614,12 +712,21 @@ const ACC = {
     if (s.fase !== 'principal') err('Debes tirar los dados y resolver el turno antes de pasar');
     const d = s.dev[seat];
     d.c.push(...d.n); d.n = [];
-    s.devJugada = false;
+    s.devJugada = false; s.hecho = {};
     s.turno = (s.turno + 1) % s.n;
     s.turnoN++;
     s.fase = 'pre';
     anotar(s, s.turno, `Turno de ${nom(s, s.turno)}.`);
     if (s.turnoN >= s.n && (!s.evento || s.turnoN - s.evento.n >= TURNOS_EVENTO)) sacarEvento(s); // el primero, tras la primera ronda
+    if (s.encargos) {
+      s.encargos.hecho = false;
+      if (s.turnoN - s.encargos.ultimo >= RONDAS_ENCARGO * s.n) {
+        const fuera = ENCARGOS[s.encargos.vista.shift().id];
+        s.encargos.ultimo = s.turnoN;
+        reponerEncargos(s);
+        anotar(s, null, `📌 Nadie cumple «${fuera.nombre}»: llega otro encargo.`);
+      }
+    }
     comprobarBloqueo(s);
   },
 };
@@ -646,7 +753,7 @@ function construirSetup(s, a, seat) {
     s.carr[a.id] = seat;
     anotar(s, seat, `🛣️ ${nom(s, seat)} coloca una carretera.`);
     st.i++; st.paso = 'poblado'; st.ultimo = null;
-    if (st.i >= 2 * s.n) { s.fase = 'pre'; s.turno = 0; anotar(s, null, '🔢 ¡Se revelan las fichas de número!'); anotar(s, 0, `¡Fin de la colocación! Turno de ${nom(s, 0)}.`); } // sin evento en la primera ronda
+    if (st.i >= 2 * s.n) { s.fase = 'pre'; s.turno = 0; if (s.encargos) reponerEncargos(s); anotar(s, null, '🔢 ¡Se revelan las fichas de número!'); anotar(s, 0, `¡Fin de la colocación! Turno de ${nom(s, 0)}.`); } // sin evento en la primera ronda
     else s.turno = s.orden[st.i];
   }
 }

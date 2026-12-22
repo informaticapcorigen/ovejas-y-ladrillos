@@ -13,7 +13,7 @@
  * Se mide con tests/extremo.html.
  * ========================================================================== */
 import * as R from './game-rules.js';
-import { decidir, quienActua, emergencia } from './bot.js';
+import { decidir, quienActua, emergencia, jugadaEncargo } from './bot.js';
 
 const G = () => R.getGeo();
 const pts = (n) => (n ? 6 - Math.abs(7 - n) : 0);
@@ -89,9 +89,13 @@ function planes(s, seat) {
     anadir({ k: 'poblado', id: v, camino, coste: sumar(R.COSTES.poblado, R.COSTES.carretera, camino.length), valor: 10 + valorHexes(s, v) * 1.2 + nuevos * 2 + puerto });
   }
   if (s.mazo.length) anadir({ k: 'desarrollo', coste: R.COSTES.desarrollo, valor: 8 + (s.ejercito !== seat && s.dev[seat].j >= 1 ? 4 : 0) });
+  if (s.encargos) for (const { id } of s.encargos.vista) if (R.ENCARGOS[id].da) anadir({ k: 'encargo', id, coste: R.ENCARGOS[id].da, valor: 9 });
   l.sort((a, b) => b.nota - a.nota);
   return { plan: l[0] || null, prod, tasas };
 }
+
+/** Encargos que puede cumplir ahora mismo. */
+const encargos = (s, seat) => (s.encargos ? s.encargos.vista.filter((x) => R.puedeEncargo(s, seat, x.id)).map((x) => jugadaEncargo(s, seat, x.id)) : []);
 
 /* ---------------------------------------------------------------- 3. el remate */
 /** Primera acción de una secuencia que gana en este turno, o null. No compra cartas: eso sería mirar el mazo. */
@@ -104,6 +108,7 @@ function remate(s0, seat) {
     const obra = (k) => R.lugaresValidos(s, seat, k).forEach((id) => l.push({ t: 'construir', tipo: k, id }));
     if (s.fase === 'carreteras') { obra('carretera'); return l; }
     if (s.fase !== 'principal') return l;
+    l.push(...encargos(s, seat));
     if (c.ciudades < 4 && R.puedePagar(m, R.COSTES.ciudad)) obra('ciudad');
     if (c.poblados < 5 && R.puedePagar(m, R.COSTES.poblado)) obra('poblado');
     if (!s.devJugada && d.includes('caballero')) l.push({ t: 'jugarDesarrollo', carta: 'caballero' });
@@ -120,7 +125,7 @@ function remate(s0, seat) {
       try { s2 = R.aplicar(s, a, seat, () => 0); } catch (e) { continue; }
       if (s2.ganador === seat) return a;
       if (prof <= 1) continue;
-      const clave = JSON.stringify([s2.mano[seat], s2.edif, s2.carr, s2.fase, s2.dev[seat].c]);
+      const clave = JSON.stringify([s2.mano[seat], s2.edif, s2.carr, s2.fase, s2.dev[seat].c, s2.hecho, s2.medallas]);
       if (vistos.has(clave)) continue;
       vistos.add(clave);
       if (dfs(s2, prof - 1)) return a;
@@ -156,7 +161,7 @@ function carreteraHacia(s, seat, plan) {
 /* ------------------------------------------------------ anticipar (simulando) */
 /** Jugadas que merece la pena comparar en la fase principal. */
 function candidatas(s, seat) {
-  const m = s.mano[seat], c = R.contar(s, seat), l = [{ t: 'terminarTurno' }];
+  const m = s.mano[seat], c = R.contar(s, seat), l = [{ t: 'terminarTurno' }, ...encargos(s, seat)];
   const obra = (k, ids) => ids.forEach((id) => l.push({ t: 'construir', tipo: k, id }));
   if (c.ciudades < 4 && R.puedePagar(m, R.COSTES.ciudad)) obra('ciudad', R.lugaresValidos(s, seat, 'ciudad'));
   if (c.poblados < 5 && R.puedePagar(m, R.COSTES.poblado)) obra('poblado', R.lugaresValidos(s, seat, 'poblado'));
@@ -219,8 +224,8 @@ function imaginar(s, seat, azar) {
   for (let i = bolsa.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [bolsa[i], bolsa[j]] = [bolsa[j], bolsa[i]]; }
   w.mazo = bolsa.slice(0, s.mazo.length);
   // Eventos: se sabe cuáles quedan (los demás ya han salido), pero no en qué orden
-  const ev = w.eventos.mazo;
-  for (let i = ev.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [ev[i], ev[j]] = [ev[j], ev[i]]; }
+  // Los encargos, igual: se sabe cuáles quedan, no cuál sale después
+  for (const ev of [w.eventos.mazo, w.encargos ? w.encargos.mazo : []]) for (let i = ev.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [ev[i], ev[j]] = [ev[j], ev[i]]; }
   return w;
 }
 
@@ -347,6 +352,7 @@ export function decidirExtremo(original, seat) {
   s.dev = s.dev.map((d, i) => (i === seat ? d : { c: [], n: [], j: d.j }));
   s.mazo = s.mazo.map(() => 'caballero');
   s.eventos.mazo.sort(); // quita el orden real: el próximo evento no se conoce
+  if (s.encargos) s.encargos.mazo.sort(); // ni el próximo encargo
   s.log = [];
   switch (s.fase) {
     case 'setup': return s.turno === seat ? colocar(s, seat) : null;

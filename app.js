@@ -1,5 +1,5 @@
 /* ============================================================================
- * app.js — Interfaz y flujo de "Ovejas y Ladrillos"
+ * app.js — Interfaz y flujo de Sheeping Bricks (Ovejas y Ladrillos)
  * ========================================================================== */
 import * as R from './game-rules.js';
 import * as N from './network.js';
@@ -20,7 +20,7 @@ const FASES = {
 };
 
 const app = {
-  puntos: +(localStorage.getItem('cdv_puntos') || 10), eventos: localStorage.getItem('cdv_eventos') === '1', nivel: +(localStorage.getItem('cdv_nivel') || 2), pid: null, nombre: '', color: 'rojo', sala: null, room: null, juego: null, unsub: null, solo: false, vista: null, botT: null, botFallos: 0,
+  puntos: +(localStorage.getItem('cdv_puntos') || 10), eventos: localStorage.getItem('cdv_eventos') === '1', encargos: localStorage.getItem('cdv_encargos') === '1', nivel: +(localStorage.getItem('cdv_nivel') || 2), pid: null, nombre: '', color: 'rojo', sala: null, room: null, juego: null, unsub: null, solo: false, vista: null, botT: null, botFallos: 0,
   ui: { nlog: null, colocando: null, modalKey: null, modalFn: null, desc: {}, dadosN: null, animando: false, pendiente: false },
   board: null, modo: 'local',
 };
@@ -52,8 +52,8 @@ $('#modal-fondo').addEventListener('click', (e) => { if (e.target.id === 'modal-
 const cab = (t, cerrable = true) => `<div class="m-tit"><h3>${t}</h3>${cerrable ? '<button class="m-x" aria-label="Cerrar">✕</button>' : ''}</div>`;
 const AVISO_VOZ = '<p class="nota-voz">💬 Recuerda conectar por WhatsApp o Discord de voz para negociar los intercambios.</p>';
 
-function costeHtml(coste) {
-  return Object.entries(coste).map(([r, n]) => `<span>${n}${iconoRecurso(r, 20)}</span>`).join('');
+function costeHtml(coste, tam = 20) {
+  return Object.entries(coste).map(([r, n]) => `<span>${n}${iconoRecurso(r, tam)}</span>`).join('');
 }
 function manoHtml(c) { // "2🌲 1🧱"
   return R.RECURSOS.filter((r) => c[r]).map((r) => `${c[r]}${R.EMOJI[r]}`).join(' ');
@@ -111,19 +111,23 @@ function pintarBtnVel() {
 }
 const NIV = { 1: 'Fácil', 2: 'Normal', 3: 'Difícil', 4: 'Extremo' };
 const NIV_DESC = { 1: 'Fácil: se despista, casi no comercia y mueve al bandido sin criterio.', 2: 'Normal: juega bien, pero a veces falla y no aprovecha todo.', 3: 'Difícil: juega a fondo, sin errores.', 4: 'Extremo: prueba cada jugada varias rondas por delante y va a por quien va ganando. No hace trampas.' };
-/** Interruptor de Eventos del valle (inicio y lobby; en el lobby solo lo cambia el anfitrión). */
+/** Interruptores de Eventos y Encargos del valle (inicio y lobby; en el lobby solo los cambia el anfitrión). */
 function pintarEventos() {
+  pintarInterruptor('eventos', '📜', !!(app.room || {}).eventos, N.cambiarEventos);
+  pintarInterruptor('encargos', '🏅', !!app.room && N.conEncargos(app.room), N.cambiarEncargos);
+}
+function pintarInterruptor(op, ico, enSala, cambiar) {
   const enLobby = app.room && app.room.fase === 'lobby';
-  const actual = enLobby ? !!app.room.eventos : app.eventos;
+  const actual = enLobby ? enSala : app[op];
   const soyHost = !enLobby || app.room.host === app.pid;
-  document.querySelectorAll('.eventos-chips').forEach((c) => {
-    const lobby = !!c.closest('#lobby-eventos');
-    if (lobby && !soyHost) { c.innerHTML = `<b>${actual ? '📜 Activados' : 'Desactivados'}</b>`; return; }
-    c.innerHTML = [[false, 'Sin eventos'], [true, '📜 Con eventos']].map(([v, t]) => `<button type="button" class="chip ${actual === v ? 'sel' : ''}" data-e="${v ? 1 : 0}">${t}</button>`).join('');
+  document.querySelectorAll(`.${op}-chips`).forEach((c) => {
+    const lobby = !!c.closest('#lobby-' + op);
+    if (lobby && !soyHost) { c.innerHTML = `<b>${actual ? ico + ' Activados' : 'Desactivados'}</b>`; return; }
+    c.innerHTML = [[false, `Sin ${op}`], [true, `${ico} Con ${op}`]].map(([v, t]) => `<button type="button" class="chip ${actual === v ? 'sel' : ''}" data-e="${v ? 1 : 0}">${t}</button>`).join('');
     c.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => {
       const v = b.dataset.e === '1';
-      if (lobby) N.cambiarEventos(app.sala, v).catch((e) => toast(e.message, true));
-      else { app.eventos = v; localStorage.setItem('cdv_eventos', v ? '1' : '0'); pintarEventos(); }
+      if (lobby) cambiar(app.sala, v).catch((e) => toast(e.message, true));
+      else { app[op] = v; localStorage.setItem('cdv_' + op, v ? '1' : '0'); pintarEventos(); }
     }));
   });
 }
@@ -162,6 +166,28 @@ function pintarColores(contenedor, elegido, ocupados, onElige) {
   contenedor.querySelectorAll('.color-op').forEach((b) => (b.onclick = () => onElige(b.dataset.c)));
 }
 
+/** Aviso de novedades en la portada: sale hasta que se cierra. Para anunciar otra cosa, cambiar el texto y NOVEDAD. */
+const NOVEDAD = 'encargos-1';
+function pintarNovedades(invitado) {
+  const c = $('#novedades');
+  if (!c) return; // index.html antiguo en la caché del navegador
+  c.hidden = localStorage.getItem('cdv_novedad') === NOVEDAD;
+  if (c.hidden) return;
+  c.innerHTML = `<b class="nov-tit">✨ ¡Novedades!</b>
+    <p>El juego estrena nombre: ahora es <b>Sheeping Bricks</b>.</p>
+    <p>🏅 <b>Encargos del valle</b> (opcional): siempre hay 3 encargos a la vista. Cumple uno y ganas una medalla de 1 punto. Con los de pícaro 🦊 ¡se la robas a quien va por delante!</p>
+    <p><small>Si no los activas, se juega como siempre.</small></p>
+    <div class="fila2"><button type="button" class="btn" id="nov-ok">Entendido</button>${invitado ? '' : '<button type="button" class="btn primario" id="nov-probar">🏅 Activarlos</button>'}</div>`;
+  const cerrar = () => { localStorage.setItem('cdv_novedad', NOVEDAD); c.hidden = true; };
+  $('#nov-ok').onclick = cerrar;
+  if (!invitado) $('#nov-probar').onclick = () => {
+    app.encargos = true; localStorage.setItem('cdv_encargos', '1');
+    cerrar(); pintarEventos();
+    $('#bloque-encargos').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    toast('🏅 Encargos activados. Mejor a 12 puntos');
+  };
+}
+
 function renderInicio() {
   mostrar('inicio');
   const params = new URLSearchParams(location.search);
@@ -173,6 +199,7 @@ function renderInicio() {
   pintarPuntos();
   pintarEventos();
   pintarBtnVel();
+  pintarNovedades(!!codInv);
   const aviso = $('#aviso-modo');
   if (!N.firebaseActivo()) {
     aviso.hidden = false;
@@ -200,7 +227,7 @@ function leerNombre() {
 }
 async function crear(max) {
   const nombre = leerNombre(); if (!nombre) return;
-  try { const code = await N.crearSala({ nombre, color: app.color, max, puntos: app.puntos, eventos: app.eventos }); entrarEnSala(code); }
+  try { const code = await N.crearSala({ nombre, color: app.color, max, puntos: app.puntos, eventos: app.eventos, encargos: app.encargos }); entrarEnSala(code); }
   catch (e) { toast(e.message, true); }
 }
 async function unirse() {
@@ -219,7 +246,7 @@ async function jugarSolo(nBots, local = false) {
   }
   try {
     N.usarLocal(); app.pid = N.pid(); app.solo = true; app.vista = null;
-    const code = await N.crearSala({ nombre, color: app.color, max: nBots + 1 + (local ? 1 : 0), puntos: app.puntos, eventos: app.eventos });
+    const code = await N.crearSala({ nombre, color: app.color, max: nBots + 1 + (local ? 1 : 0), puntos: app.puntos, eventos: app.eventos, encargos: app.encargos });
     if (local) await N.anadirLocal(code, nombre2);
     for (let i = 0; i < nBots; i++) await N.anadirBot(code, app.nivel);
     await N.iniciarPartida(code);
@@ -307,7 +334,7 @@ function renderLobby() {
   const r = app.room;
   $('#lobby-codigo').textContent = app.sala;
   const url = urlInvitacion();
-  $('#btn-whatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(`¡Juega conmigo a Ovejas y Ladrillos! Entra aquí: ${url}`);
+  $('#btn-whatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(`¡Juega conmigo a Sheeping Bricks (Ovejas y Ladrillos)! Entra aquí: ${url}`);
   const js = Object.entries(r.jugadores).sort((a, b) => a[1].t - b[1].t);
   const soyHost0 = r.host === app.pid;
   let h = js.map(([id, j]) => `<div class="lj"><span class="pt" style="background:${R.colorHex(j.c)}"></span>${j.bot ? '🤖 ' : ''}${esc(j.n)}${j.bot ? ` <small style="opacity:.7">(${NIV[j.niv || 2]})</small>` : ''}${id === app.pid ? ' (tú)' : ''}${id === r.host ? '<small>👑 anfitrión</small>' : ''}${j.bot && soyHost0 ? `<button class="chip" style="min-height:30px;padding:0 10px;margin-left:auto" data-quitar="${id}">Quitar</button>` : ''}</div>`).join('');
@@ -360,10 +387,11 @@ function onJuego() {
   programarBots();
 }
 
-/** Si un Acaparador te quita cartas, lo dice bien claro (con dos personas en el dispositivo, a cada una por su nombre). */
+/** Si un Acaparador te quita cartas (o un pícaro, una medalla), lo dice bien claro (con dos personas en el dispositivo, a cada una por su nombre). */
 function avisarPerdidas(entradas, s) {
   const local = hayLocal(), me = miSeat();
-  for (const { s: seat, rec, pierde } of entradas) {
+  for (const { s: seat, rec, pierde, victima } of entradas) {
+    if (victima !== undefined && (local ? esHumanoLocal(s, victima) : victima === me)) toast(`🦊 ${s.jugadores[seat].nombre} ${local ? `le roba una medalla a ${s.jugadores[victima].nombre}` : 'te roba una medalla'}: −1 punto`, false, true);
     if (!pierde) continue;
     const partes = pierde.map((n, i) => (n && (local ? esHumanoLocal(s, i) : i === me) ? `${local ? s.jugadores[i].nombre + ' pierde' : 'pierdes'} ${n}\u00a0${R.EMOJI[rec]}` : null)).filter(Boolean);
     if (partes.length) toast(`👑 ${s.jugadores[seat].nombre} juega Acaparador: ${partes.join(' · ')}`, false, true);
@@ -420,7 +448,9 @@ function sonidosDe(entradas, s) {
     else if (m.startsWith('🤝')) k = 'envio';
     else if (m.startsWith('🗑️')) k = 'descarte';
     else if (m.startsWith('🏆')) k = 'victoria';
-    else if (m.startsWith('🔢')) k = 'bonus';
+    else if (m.startsWith('🔢') || m.startsWith('🏅')) k = 'bonus';
+    else if (m.startsWith('🦊')) k = 'robo';
+    else if (m.startsWith('📌')) k = 'carta';
     else if ((m.startsWith('Turno de') || m.startsWith('¡Fin de la colocación')) && s.turno === me) k = 'turno';
     if (k && lista[lista.length - 1] !== k) lista.push(k);
   }
@@ -504,6 +534,7 @@ function renderBarra() {
     eb.innerHTML = `${e.emoji} <b>${esc(e.nombre)}</b> · ${esc(e.desc)} <small>(${e.inmediato ? 'nuevo evento en' : 'dura'} ${q} ${q === 1 ? 'turno' : 'turnos'})</small>`;
     app.ui.eventoVisto = clave;
   } else { eb.hidden = true; app.ui.eventoVisto = undefined; }
+  pintarEncargos(s, me);
   // dados
   const btn = $('#btn-dados');
   if (!app.ui.animando) {
@@ -520,10 +551,21 @@ function renderBarra() {
     const dv = s.dev[i].c.length + s.dev[i].n.length;
     return `<div class="jug ${i === s.turno ? 'activo' : ''} ${i === me ? 'yo' : ''}">
       <span class="jn"><span class="pt-dot" style="background:${R.colorHex(p.color)}"></span>${nombreJ(p)}</span>
-      <span class="jv"><span class="vp">⭐${vp}</span><span class="ins" title="Cartas de recurso">🂠${cartas}</span>${dv ? `<span class="ins" title="Cartas de progreso">🃏${dv}</span>` : ''}</span>
+      <span class="jv"><span class="vp">⭐${vp}</span><span class="ins" title="Cartas de recurso">🂠${cartas}</span>${dv ? `<span class="ins" title="Cartas de progreso">🃏${dv}</span>` : ''}${s.encargos && s.medallas[i] ? `<span class="ins" title="Medallas de encargos">🏅${s.medallas[i]}</span>` : ''}</span>
       <span class="jv">${s.rutaMax === i ? `<span class="ins oro" title="Camino más Largo">🛣️${s.rutaLen[i]}</span>` : `<span class="ins" title="Ruta más larga">🛣️${s.rutaLen[i]}</span>`}${s.ejercito === i ? `<span class="ins oro" title="Mayor Guardia">⚔️${s.dev[i].j}</span>` : `<span class="ins" title="Alguaciles jugados">⚔️${s.dev[i].j}</span>`}</span>
     </div>`;
   }).join('');
+}
+
+/** Los 3 encargos a la vista, en una fila; en verde los que puedes cumplir ya. */
+const pideHtml = (e, t = 14) => (e.da ? costeHtml(e.da, t) : `<i>${esc(e.corto)}</i>`);
+function pintarEncargos(s, me) {
+  const c = $('#encargos');
+  if (!c) return; // index.html antiguo en la caché del navegador
+  c.hidden = !s.encargos || !s.encargos.vista.length;
+  if (c.hidden) return;
+  c.innerHTML = s.encargos.vista.map(({ id }) => { const e = R.ENCARGOS[id]; return `<button class="enc ${e.picaro ? 'picaro' : ''} ${me >= 0 && R.puedeEncargo(s, me, id) ? 'listo' : ''}" aria-label="${esc(e.nombre)}"><span class="enc-e">${e.picaro ? '🦊' : ''}${e.emoji}</span><span class="enc-p">${pideHtml(e)}</span></button>`; }).join('');
+  c.querySelectorAll('.enc').forEach((b) => (b.onclick = modalEncargos));
 }
 
 function animarDados(d, dur, fin) {
@@ -625,9 +667,11 @@ function accionUI(id) {
 }
 
 function confirmarPasar() {
-  abrirModal(`${cab('¿Pasar turno?')}<p class="m-sub">Las cartas de progreso compradas este turno quedarán disponibles para el próximo.</p>
+  const s = app.juego, listos = s.encargos ? s.encargos.vista.filter((x) => R.puedeEncargo(s, miSeat(), x.id)) : [];
+  abrirModal(`${cab('¿Pasar turno?')}${listos.length ? `<div class="resumen">🏅 ¡Puedes cumplir <b>${listos.map((x) => esc(R.ENCARGOS[x.id].nombre)).join('</b> o <b>')}</b>!<br><button class="btn primario" id="ver-enc" style="margin-top:8px">Ver encargos</button></div>` : ''}<p class="m-sub">Las cartas de progreso compradas este turno quedarán disponibles para el próximo.</p>
     <div class="fila2"><button class="btn" id="no">Seguir jugando</button><button class="btn primario" id="si">⏭ Pasar turno</button></div>`);
   $('#no').onclick = cerrarModal;
+  if (listos.length) $('#ver-enc').onclick = modalEncargos;
   $('#si').onclick = async () => { cerrarModal(); await enviar({ t: 'terminarTurno' }); };
 }
 
@@ -720,6 +764,35 @@ function modalBanca() {
   pintar();
 }
 
+/* ---- encargos del valle ---- */
+function modalEncargos() {
+  const pintar = () => {
+    const s = app.juego, me = miSeat();
+    if (!s || !s.encargos) return;
+    const mio = s.turno === me, vistos = s.encargos.vista;
+    const nota = s.encargos.hecho && mio ? 'Ya has cumplido un encargo este turno: solo se puede uno.' : 'Se cumplen en tu turno, después de tirar los dados, y solo uno por turno.';
+    const filas = vistos.map(({ id }) => {
+      const e = R.ENCARGOS[id], ok = me >= 0 && R.puedeEncargo(s, me, id), l = e.picaro && me >= 0 ? R.robables(s, me) : [];
+      const premio = !e.picaro ? '🏅 Ganas una medalla' : l.length ? `🦊 Robas una medalla a ${l.map((i) => esc(s.jugadores[i].nombre)).join(' o ')}` : '🏅 Ganas una medalla (ahora no hay a quién robar)';
+      return `<div class="enc-carta ${e.picaro ? 'picaro' : ''}"><div class="enc-g">${e.emoji}</div><div class="dev-txt"><b>${esc(e.nombre)}</b>${e.da ? `<span class="costes">Entrega ${costeHtml(e.da)}</span>` : esc(e.desc)}<br><small>${premio}</small><br><button class="btn primario" data-enc="${id}" ${ok ? '' : 'disabled'}>Cumplir</button></div></div>`;
+    }).join('');
+    abrirModal(`${cab('🏅 Encargos del valle')}<p class="m-sub">Cada medalla vale <b>1 punto</b>. ${nota}</p>${filas}
+      <p class="m-sub">🦊 Los de pícaro roban la medalla a quien vaya por delante o empatado contigo. Si vas primero, o si no tienen medallas, la ganas sin robar.</p>`, { key: 'encargos', refrescar: pintar });
+    $('#modal').querySelectorAll('[data-enc]').forEach((b) => (b.onclick = () => cumplirEncargo(b.dataset.enc)));
+  };
+  pintar();
+}
+async function cumplirEncargo(id, victima) {
+  const s = app.juego, e = R.ENCARGOS[id], l = e.picaro ? R.robables(s, miSeat()) : [];
+  if (l.length > 1 && victima === undefined) { // empatados: elige a quién
+    abrirModal(`${cab('🦊 ¿A quién le robas la medalla?')}<div class="opciones">${l.map((i) => `<button class="opc" data-v="${i}"><span class="pt-dot" style="background:${R.colorHex(s.jugadores[i].color)}"></span><span class="t">${nombreJ(s.jugadores[i])}<small>⭐ ${R.puntos(s, i)} · 🏅 ${s.medallas[i]}</small></span></button>`).join('')}</div>`, { key: 'encargo-victima' });
+    $('#modal').querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => cumplirEncargo(id, +b.dataset.v)));
+    return;
+  }
+  cerrarModal();
+  if (await enviar({ t: 'encargo', id, ...(victima !== undefined ? { victima } : {}) })) toast(l.length ? `🦊 ¡Le has robado una medalla a ${s.jugadores[victima !== undefined ? victima : l[0]].nombre}!` : '🏅 ¡Medalla para ti! +1 punto');
+}
+
 /* ---- cartas de progreso ---- */
 function devImg(k) {
   return assetsOk['card_' + k] ? `<div class="dev-img"><img src="${urlAsset('card_' + k)}" alt=""></div>` : `<div class="dev-img">${R.DEV_INFO[k].emoji}</div>`;
@@ -790,7 +863,8 @@ function modalAyuda() {
       <li>🏠 Poblado: <b>1 punto</b></li><li>🏰 Ciudad: <b>2 puntos</b> (se construye mejorando un poblado)</li>
       <li>🛣️ <b>Camino más Largo</b>: <b>2 puntos</b> para quien tenga la carretera continua más larga (mínimo 5 tramos)</li>
       <li>⚔️ <b>Mayor Guardia</b>: <b>2 puntos</b> para quien haya llamado a más alguaciles (mínimo 3)</li>
-      <li>🏆 Cartas de <b>Punto de Victoria</b>: 1 punto cada una (están ocultas hasta que ganas)</li></ul>
+      <li>🏆 Cartas de <b>Punto de Victoria</b>: 1 punto cada una (están ocultas hasta que ganas)</li>
+      <li>🏅 <b>Medallas</b> de encargos, si se juega con ellos: 1 punto cada una</li></ul>
       <p>Tus puntos se ven con ⭐ en la barra de arriba.</p>`, true)}
     ${sec('🌾 De dónde salen las cartas', `<p>Cada hexágono del tablero produce un recurso y tiene un <b>número</b>. Cuando alguien tira los dados y sale ese número, <b>todos los que tengan un poblado o ciudad pegado a ese hexágono cobran</b>: 1 carta con un poblado, 2 con una ciudad.</p>
       <div class="res-lista"><span>${ico('madera')} Bosque → Madera</span><span>${ico('arcilla')} Cerro → Arcilla</span><span>${ico('lana')} Pasto → Lana</span><span>${ico('trigo')} Sembrado → Trigo</span><span>${ico('mineral')} Montaña → Mineral</span><span>🏜️ Desierto → nada</span></div>
@@ -826,6 +900,13 @@ function modalAyuda() {
       <li>🏆 <b>Punto de Victoria</b>: 1 punto oculto, cuenta solo.</li></ul>`)}
     ${sec('📜 Eventos del valle (opcional)', `<p>Si el anfitrión los activa al crear la partida, <b>a partir de la segunda ronda, cada ${R.TURNOS_EVENTO} turnos sale un evento</b> que se ve en la barra de arriba (tócalo para leerlo). Unos son buenos, otros malos y otros no hacen nada. Los <b>efectos inmediatos</b> se aplican al instante y el resto dura <b>esos ${R.TURNOS_EVENTO} turnos</b>.</p>
       <ul>${Object.values(R.EVENTOS).map((e) => `<li>${e.emoji} <b>${esc(e.nombre)}:</b> ${esc(e.desc)}</li>`).join('')}</ul>`)}
+    ${sec('🏅 Encargos del valle (opcional)', `<p>Si el anfitrión los activa, siempre hay <b>3 encargos a la vista</b> en la barra de arriba (tócalos para leerlos y cumplirlos). Cada uno da una <b>medalla 🏅, que vale 1 punto</b>.</p><ul>
+      <li>Se cumplen <b>en tu turno, después de tirar los dados</b>, y <b>solo uno por turno</b>. Al cumplir uno sale otro.</li>
+      <li><b>Entregas:</b> pagas las cartas que pide. <b>Hazañas:</b> haces lo que pide en ese mismo turno, sin pagar nada extra.</li>
+      <li>🦊 <b>De pícaro</b> (siempre hay uno): le <b>robas la medalla</b> a quien más puntos a la vista tenga, si va por delante o empatado contigo y tiene alguna. Si vas primero, la ganas sin robar a nadie.</li>
+      <li>Solo se roban medallas, nunca puntos de edificios, del camino o de la guardia.</li>
+      <li>Si pasan ${R.RONDAS_ENCARGO} rondas sin que nadie cumpla ninguno, se cambia el más antiguo.</li></ul>
+      <ul>${Object.values(R.ENCARGOS).map((e) => `<li>${e.picaro ? '🦊' : ''}${e.emoji} <b>${esc(e.nombre)}:</b> ${e.da ? manoHtml(e.da) : esc(e.desc)}</li>`).join('')}</ul>`)}
     ${sec('🏁 Al empezar: colocar tus primeras piezas', `<p>Al principio cada jugador coloca <b>2 poblados y 2 carreteras gratis</b>, por turnos (el orden se invierte en la segunda vuelta). Es lo más importante de la partida (y un poco de suerte, porque no ves los números):</p><ul>
       <li>Los <b>números están ocultos</b> (aparecen como «?») hasta que todos hayan colocado sus 2 poblados y 2 carreteras. Elige por <b>recursos distintos</b> y por los <b>puertos</b>; cuando se revelen, ya sabrás qué has conseguido.</li>
       <li>Con el <b>segundo poblado</b> recibes ya 1 carta por cada hexágono que lo rodee.</li>

@@ -9,6 +9,7 @@
  *   salas/CODIGO = {
  *     max, host, fase: 'lobby'|'juego', creada,
  *     jugadores: { pid: { n: nombre, c: color, t: orden } },
+ *     juego_tipo: 'encargos' (solo si se juega con Encargos del valle),
  *     juego: "<estado de la partida serializado a JSON>"
  *   }
  * Cada acción de juego es una TRANSACCIÓN: se lee el estado, se aplica la regla
@@ -129,7 +130,11 @@ function hidratar(v) {
   return { ...v, jugadores: v.jugadores || {}, juego: v.juego ? JSON.parse(v.juego) : null };
 }
 
-export async function crearSala({ nombre, color, max, puntos, eventos }) {
+/* Los encargos se guardan en juego_tipo, un campo que ya admiten las reglas publicadas en Firebase. */
+const CON_ENCARGOS = 'encargos';
+export const conEncargos = (sala) => sala.juego_tipo === CON_ENCARGOS;
+
+export async function crearSala({ nombre, color, max, puntos, eventos, encargos }) {
   nombre = limpiar(nombre);
   if (!nombre) throw new Error('Escribe tu nombre');
   for (let i = 0; i < 12; i++) {
@@ -139,7 +144,7 @@ export async function crearSala({ nombre, color, max, puntos, eventos }) {
     await store.tx(code, (cur) => {
       if (cur) return undefined;
       creada = true;
-      return { max: max === 3 ? 3 : 4, puntos: [10, 12, 15].includes(puntos) ? puntos : 10, eventos: !!eventos, host: pid(), fase: 'lobby', creada: Date.now(), jugadores: { [pid()]: { n: nombre, c: color, t: Date.now() } } };
+      return { max: max === 3 ? 3 : 4, puntos: [10, 12, 15].includes(puntos) ? puntos : 10, eventos: !!eventos, ...(encargos ? { juego_tipo: CON_ENCARGOS } : {}), host: pid(), fase: 'lobby', creada: Date.now(), jugadores: { [pid()]: { n: nombre, c: color, t: Date.now() } } };
     });
     if (creada) { store.retener(code); return code; }
   }
@@ -196,6 +201,15 @@ export async function cambiarEventos(code, activos) {
   });
 }
 
+/** El anfitrión activa o desactiva los Encargos del valle mientras está en el lobby. */
+export async function cambiarEncargos(code, activos) {
+  await store.tx(code, (sala) => {
+    if (!sala || sala.fase !== 'lobby' || sala.host !== pid()) return undefined;
+    if (activos) sala.juego_tipo = CON_ENCARGOS; else delete sala.juego_tipo;
+    return sala;
+  });
+}
+
 export async function cambiarColor(code, color) {
   await store.tx(code, (sala) => {
     if (!sala || sala.fase !== 'lobby' || !sala.jugadores[pid()]) return undefined;
@@ -232,7 +246,7 @@ export async function iniciarPartida(code) {
     if (sala.host !== pid()) throw new Error('Solo el anfitrión puede empezar');
     const js = Object.entries(sala.jugadores).sort((a, b) => a[1].t - b[1].t);
     if (js.length < 3) throw new Error('Hacen falta al menos 3 jugadores');
-    const estado = crearJuego(js.map(([id, j]) => ({ id, nombre: j.n, color: j.c, bot: !!j.bot, local: !!j.loc, nivel: j.niv || 2 })), Math.random, { puntos: sala.puntos, eventos: !!sala.eventos });
+    const estado = crearJuego(js.map(([id, j]) => ({ id, nombre: j.n, color: j.c, bot: !!j.bot, local: !!j.loc, nivel: j.niv || 2 })), Math.random, { puntos: sala.puntos, eventos: !!sala.eventos, encargos: conEncargos(sala) });
     sala.fase = 'juego';
     sala.juego = JSON.stringify(estado);
     return sala;

@@ -1,5 +1,5 @@
 /* ============================================================================
- * sw.js — Service worker de Ovejas y Ladrillos: permite jugar sin conexión.
+ * sw.js — Service worker de Sheeping Bricks (Ovejas y Ladrillos): permite jugar sin conexión.
  *
  * - Al instalarse guarda todo el juego (código, ilustraciones, voces y música).
  *   La lista de archivos de assets/ está en assets/lista.json; se rehace con

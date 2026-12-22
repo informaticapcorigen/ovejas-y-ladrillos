@@ -1,5 +1,5 @@
 ﻿/* ============================================================================
- * bot.js — Jugador automático de "Ovejas y Ladrillos"
+ * bot.js — Jugador automático de Sheeping Bricks (Ovejas y Ladrillos)
  * ----------------------------------------------------------------------------
  * decidir(estado, asiento) devuelve UNA acción legal (la misma forma que las
  * acciones de game-rules.js) o null si ese bot no tiene nada que hacer ahora.
@@ -76,7 +76,25 @@ function valorArista(s, seat, e) {
 }
 
 /* ------------------------------------------------------------------- objetivos */
-const falta = (m, k) => R.RECURSOS.reduce((a, r) => a + Math.max(0, (R.COSTES[k][r] || 0) - m[r]), 0);
+const faltaDe = (m, coste) => R.RECURSOS.reduce((a, r) => a + Math.max(0, (coste[r] || 0) - m[r]), 0);
+const falta = (m, k) => faltaDe(m, R.COSTES[k]);
+/** Cartas que pide un objetivo: una construcción, una carta o la entrega de un encargo. */
+const costeDe = (obj) => obj.coste || R.COSTES[obj.k];
+
+/** Encargos: a la vista, y la jugada para cumplir uno (a igual puntos, roba a la víctima con más cartas). */
+const encargosVista = (s) => (s.encargos ? s.encargos.vista.map((x) => x.id) : []);
+const pide = (s, id) => !!s.encargos && !s.encargos.hecho && encargosVista(s).includes(id);
+export function jugadaEncargo(s, seat, id) {
+  const l = R.ENCARGOS[id].picaro ? R.robables(s, seat) : [];
+  return { t: 'encargo', id, ...(l.length ? { victima: mejor(l, (i) => R.totalMano(s, i)) } : {}) };
+}
+/** El mejor encargo que puede cumplir ya: primero las hazañas (gratis), luego robar, luego el que menos cartas cuesta. */
+function encargoYa(s, seat, soloGratis = false) {
+  const l = encargosVista(s).filter((id) => R.puedeEncargo(s, seat, id) && !(soloGratis && R.ENCARGOS[id].da));
+  if (!l.length) return null;
+  const coste = (id) => Object.values(R.ENCARGOS[id].da || {}).reduce((a, n) => a + n, 0);
+  return jugadaEncargo(s, seat, mejor(l, (id) => (R.ENCARGOS[id].picaro && R.robables(s, seat).length ? 3 : 0) - coste(id)));
+}
 
 function objetivo(s, seat) {
   const m = s.mano[seat], c = R.contar(s, seat);
@@ -86,6 +104,7 @@ function objetivo(s, seat) {
   if (c.poblados < 5 && spots > 0) c1.push({ k: 'poblado', f: falta(m, 'poblado') });
   if (spots === 0 && c.carreteras < 15 && R.lugaresValidos(s, seat, 'carretera').length) c1.push({ k: 'carretera', f: falta(m, 'carretera') });
   if (s.mazo.length) c1.push({ k: 'desarrollo', f: falta(m, 'desarrollo') + 0.5 });
+  for (const id of encargosVista(s)) { const { da } = R.ENCARGOS[id]; if (da) c1.push({ k: 'encargo', coste: da, f: faltaDe(m, da) + 0.2 }); }
   c1.sort((a, b) => a.f - b.f);
   return c1[0] || null;
 }
@@ -131,7 +150,7 @@ function descartar(s, seat) {
   const n = s.descarte[seat];
   const m = { ...s.mano[seat] };
   const obj = objetivo(s, seat);
-  const need = obj ? R.COSTES[obj.k] : {};
+  const need = obj ? costeDe(obj) : {};
   const cartas = Object.fromEntries(R.RECURSOS.map((r) => [r, 0]));
   for (let i = 0; i < n; i++) {
     const cand = R.RECURSOS.filter((r) => m[r] > 0);
@@ -164,7 +183,7 @@ function jugarCarta(s, seat, obj) {
     if (esperado[r] >= 3) return { t: 'jugarDesarrollo', carta: 'monopolio', rec: r };
   }
   if (d.includes('abundancia')) {
-    const need = obj ? R.COSTES[obj.k] : { trigo: 2, mineral: 3 };
+    const need = obj ? costeDe(obj) : { trigo: 2, mineral: 3 };
     const faltan = [];
     for (const r of R.RECURSOS) for (let i = m[r]; i < (need[r] || 0); i++) faltan.push(r);
     const extra = ['mineral', 'trigo', 'lana', 'arcilla', 'madera'];
@@ -177,7 +196,7 @@ function jugarCarta(s, seat, obj) {
 
 function comerciarBanca(s, seat, obj) {
   if (!obj || rnd() > P.comercio) return null;
-  const m = s.mano[seat], need = R.COSTES[obj.k];
+  const m = s.mano[seat], need = costeDe(obj);
   const faltan = R.RECURSOS.filter((r) => m[r] < (need[r] || 0));
   const total = R.RECURSOS.reduce((a, r) => a + m[r], 0);
   const sobrantes = R.RECURSOS.filter((r) => faltan.indexOf(r) < 0 && m[r] - (need[r] || 0) >= R.tasaBanca(s, seat, r));
@@ -197,10 +216,17 @@ function comerciarBanca(s, seat, obj) {
   return null;
 }
 
+/** Prima por construir donde pide un encargo a la vista. */
+function extraLugar(s, v, tipo) {
+  if ((tipo === 'poblado' && pide(s, 'costa') && G().verts[v].hexes.length < 3) || (pide(s, 'puerto') && R.enPuerto(s, v)) || (tipo === 'ciudad' && pide(s, 'monte') && R.juntoA(s, v, 'mineral'))) return 5;
+  return 0;
+}
+
 function turnoPrincipal(s, seat) {
   const m = s.mano[seat], c = R.contar(s, seat);
   const puede = (k) => R.puedePagar(m, R.COSTES[k]);
   if (rnd() < P.errar) return { t: 'terminarTurno' }; // se despista
+  const gratis = (P.estricto || rnd() < 0.5) && encargoYa(s, seat, P.estricto); if (gratis) return gratis;
   if (!P.estricto) { // sin prioridades: construye cualquier cosa que pueda pagar
     const al = (l) => l[Math.floor(rnd() * l.length)];
     const op = [];
@@ -211,11 +237,16 @@ function turnoPrincipal(s, seat) {
   }
   if (c.ciudades < 4 && puede('ciudad')) {
     const l = R.lugaresValidos(s, seat, 'ciudad');
-    if (l.length) return { t: 'construir', tipo: 'ciudad', id: mejor(l, (v) => produccion(s, v)) };
+    if (l.length) return { t: 'construir', tipo: 'ciudad', id: mejor(l, (v) => produccion(s, v) + extraLugar(s, v, 'ciudad')) };
   }
   if (c.poblados < 5 && puede('poblado')) {
     const l = R.lugaresValidos(s, seat, 'poblado');
-    if (l.length) return { t: 'construir', tipo: 'poblado', id: mejor(l, (v) => valorVertice(s, seat, v)) };
+    if (l.length) return { t: 'construir', tipo: 'poblado', id: mejor(l, (v) => valorVertice(s, seat, v) + extraLugar(s, v, 'poblado')) };
+  }
+  const entrega = encargoYa(s, seat); if (entrega) return entrega;
+  // «Obra mayor»: remata la segunda carretera, o empieza si le llega para las dos
+  if (pide(s, 'obra') && c.carreteras < 15 - (s.hecho.carretera ? 0 : 1) && puede('carretera') && (s.hecho.carretera || (m.madera >= 2 && m.arcilla >= 2))) {
+    const r = mejorCarretera(s, seat); if (r) return r;
   }
   const obj = objetivo(s, seat);
   if (c.carreteras < 15 && puede('carretera') && ((obj && obj.k === 'carretera') || (m.madera >= 3 && m.arcilla >= 3))) {

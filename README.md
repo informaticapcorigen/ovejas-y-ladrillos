@@ -1,4 +1,4 @@
-# 🐑 Ovejas y Ladrillos
+# 🐑 Sheeping Bricks (Ovejas y Ladrillos)
 
 Juego de mesa de construir y comerciar en un tablero de hexágonos, para **3–4 jugadores**, pensado para el **móvil en vertical**.
 Web estática (HTML + CSS + JavaScript sin compilar) con salas en tiempo real mediante **Firebase Realtime Database**.
@@ -17,6 +17,7 @@ Construye poblados, ciudades y carreteras en un valle de hexágonos. Cada hexág
 - **2 personas en el mismo móvil** (+ 1 o 2 bots), con pantalla de relevo para no verse las cartas.
 - **Con amigos:** crea una sala y comparte el enlace (`…/?sala=ABCD`) por WhatsApp. Negociad de viva voz; la app solo pasa las cartas.
 - **Eventos del valle (opcional):** a partir de la segunda ronda, cada 3 turnos sale un evento (cosechas, plagas, feria, bandidos…).
+- **Encargos del valle (opcional):** 3 encargos a la vista; cumplir uno da una medalla 🏅 de 1 punto, y los de pícaro 🦊 se la roban a quien va por delante. Mejor a 12 puntos: dura como una clásica a 10.
 
 ## 📴 Sin conexión e instalable
 La primera vez que se abre con internet, el móvil guarda el juego entero (código, ilustraciones, voces y música) con un *service worker* (`sw.js`). Después se puede jugar **sin conexión** contra bots o con 2 personas en el mismo móvil; las salas con amigos vuelven en cuanto hay internet.
@@ -73,7 +74,7 @@ Si falta una imagen, el juego dibuja un respaldo con colores y emojis.
 python -m http.server 8000
 ```
 
-y abre <http://localhost:8000> (con doble clic en `index.html` no funciona). Para comprobar las reglas: `node tests/sim.mjs` (80 partidas de bots, comprueba también que cada suceso tiene su voz) y `node tests/limpio.mjs` (los bots no usan información oculta).
+y abre <http://localhost:8000> (con doble clic en `index.html` no funciona). Para comprobar las reglas: `node tests/sim.mjs` (80 partidas de bots, comprueba también que cada suceso tiene su voz) y `node tests/limpio.mjs` (los bots no usan información oculta) y `node tests/encargos.mjs` (reglas de los encargos).
 
 ## Estructura
 

@@ -1,6 +1,7 @@
 /* Juego limpio de los bots en Node:  node tests/limpio.mjs [situaciones]
  *   1. Normal y Difícil eligen el recurso del Acaparador sin mirar las manos ajenas.
  *   2. Extremo no sabe qué evento del valle saldrá después.
+ *      Ni qué encargo saldrá después.
  *   3. El Acaparador anota cuántas cartas pierde cada uno (app.js lo usa para avisar). */
 import * as R from '../game-rules.js';
 import * as B from '../bot.js';
@@ -17,10 +18,10 @@ function decision(s, q, nivel, preparar) {
   try { return JSON.stringify(B.decidir(c, q)); } finally { Math.random = azarReal; }
 }
 /** Junta situaciones de turno principal en partidas de bots Difícil. */
-function situaciones(eventos, vale) {
+function situaciones(eventos, vale, encargos = false) {
   const l = [];
   while (l.length < N) {
-    let s = R.crearJuego([0, 1, 2].map((i) => ({ id: 'j' + i, nombre: 'J' + i, color: R.COLORES[i].id, bot: true, nivel: 3 })), azarReal, { puntos: 10, eventos });
+    let s = R.crearJuego([0, 1, 2].map((i) => ({ id: 'j' + i, nombre: 'J' + i, color: R.COLORES[i].id, bot: true, nivel: 3 })), azarReal, { puntos: 10, eventos, encargos });
     for (let p = 0; s.fase !== 'fin' && p < 5000 && l.length < N; p++) {
       const q = B.quienActua(s);
       if (s.fase === 'principal' && azarReal() < 0.1 && vale(s, q)) l.push({ s: copia(s), q });
@@ -49,6 +50,13 @@ for (const { s, q } of situaciones(true, (s, q) => s.eventos.mazo.length > 3 && 
 }
 res.extremoCambiaSegunProximoEvento = cambiaEv;
 
+let cambiaEnc = 0;
+for (const { s, q } of situaciones(false, (s, q) => s.encargos.mazo.length > 5 && R.totalMano(s, q) >= 5, true)) {
+  const d = s.encargos.mazo.slice(0, 5).map((id) => decision(s, q, 4, (c) => { c.encargos.mazo = [...c.encargos.mazo.filter((x) => x !== id), id]; }));
+  if (new Set(d).size > 1) cambiaEnc++;
+}
+res.extremoCambiaSegunProximoEncargo = cambiaEnc;
+
 let sinAnotar = 0;
 for (const { s, q } of situaciones(false, () => true)) {
   s.dev[q].c = ['monopolio']; s.devJugada = false;
@@ -61,7 +69,7 @@ for (const { s, q } of situaciones(false, () => true)) {
 res.acaparadorSinAnotarPerdidas = sinAnotar;
 
 console.log(JSON.stringify(res, null, 1));
-const mal = res.nivel2.cambiaSegunManoOculta || res.nivel3.cambiaSegunManoOculta || cambiaEv || sinAnotar;
+const mal = res.nivel2.cambiaSegunManoOculta || res.nivel3.cambiaSegunManoOculta || cambiaEv || cambiaEnc || sinAnotar;
 const vacio = !res.nivel2.juegaAcaparador || !res.nivel3.juegaAcaparador; // si nunca la juega, la prueba no demuestra nada
 console.log(mal || vacio ? 'MAL' : 'BIEN');
 process.exit(mal || vacio ? 1 : 0);

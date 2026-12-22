@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#2b1d12">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Ovejas y Ladrillos</title>
+  <title>Sheeping Bricks · Ovejas y Ladrillos</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/icono-192.png">
   <link rel="apple-touch-icon" href="assets/icono-180.png">
-  <meta name="apple-mobile-web-app-title" content="Ovejas">
+  <meta name="apple-mobile-web-app-title" content="Sheeping">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -22,9 +22,11 @@
     <section id="pantalla-inicio" class="pantalla" hidden>
       <div class="inicio-caja">
         <img class="portada" src="assets/portada.jpg" alt="">
-        <h1 class="titulo">Ovejas<br><span>y Ladrillos</span></h1>
+        <h1 class="titulo">Sheeping<br><span>Bricks</span></h1>
+        <p class="titulo2">Ovejas y Ladrillos</p>
         <p class="sub" id="inicio-sub">Construye, comercia y pide ovejas a tus amigos</p>
         <div id="aviso-modo" class="aviso-modo" hidden></div>
+        <div id="novedades" class="novedades" hidden></div>
 
         <label class="campo">Tu nombre
           <input id="in-nombre" type="text" maxlength="14" autocomplete="nickname" placeholder="Ej. Marta">
@@ -36,11 +38,15 @@
         <div id="bloque-crear">
           <div class="campo" id="bloque-puntos">Puntos para ganar
             <div class="chips puntos-chips"></div>
-            <small style="font-weight:400;opacity:.8">10 es la partida clásica; 15 es una partida larga.</small>
+            <small style="font-weight:400;opacity:.8">10 es la partida clásica; 15 es una partida larga. Con encargos, mejor a 12.</small>
           </div>
           <div class="campo" id="bloque-eventos">Eventos del valle (opcional)
             <div class="chips eventos-chips"></div>
             <small style="font-weight:400;opacity:.8">Cada 3 turnos sale un evento sorpresa (cosechas, plagas, bandidos…).</small>
+          </div>
+          <div class="campo" id="bloque-encargos">Encargos del valle (opcional)
+            <div class="chips encargos-chips"></div>
+            <small style="font-weight:400;opacity:.8">Cumple encargos para ganar medallas 🏅 de 1 punto… o robárselas a quien va por delante 🦊.</small>
           </div>
           <div class="campo" id="bloque-nivel">Dificultad de los bots
             <div class="chips nivel-chips"></div>
@@ -90,6 +96,9 @@
         <div class="campo" id="lobby-eventos">Eventos del valle
           <div class="chips eventos-chips"></div>
         </div>
+        <div class="campo" id="lobby-encargos">Encargos del valle
+          <div class="chips encargos-chips"></div>
+        </div>
         <div class="campo" id="lobby-puntos">Puntos para ganar
           <div class="chips puntos-chips"></div>
         </div>
@@ -130,6 +139,7 @@
           <button id="btn-log" class="log-btn" aria-label="Registro de acciones"><span class="log-ico">📜</span><span id="log-ultimo"></span></button>
         </div>
         <button id="evento-banner" class="evento-banner" hidden aria-label="Evento del valle"></button>
+        <div id="encargos" class="encargos" hidden></div>
         <div id="jugadores" class="jugadores"></div>
       </div>
 

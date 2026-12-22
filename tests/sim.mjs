@@ -14,7 +14,7 @@ const ver = (id) => { st.sucesos[id] = (st.sucesos[id] || 0) + 1; if (!voces[id]
 
 for (let g = 0; g < N; g++) {
   const n = 3 + (g % 2);
-  let s = R.crearJuego(Array.from({ length: n }, (_, i) => ({ id: 'b' + i, nombre: 'Bot' + i, color: R.COLORES[i].id, bot: true })), Math.random, { puntos: 10, eventos: g % 2 === 0 });
+  let s = R.crearJuego(Array.from({ length: n }, (_, i) => ({ id: 'b' + i, nombre: 'Bot' + i, color: R.COLORES[i].id, bot: true })), Math.random, { puntos: 10, eventos: g % 2 === 0, encargos: g % 4 < 2 });
   let visto = s.nlog || 0, pasos = 0;
   while (s.fase !== 'fin' && pasos < 20000) {
     pasos++;
